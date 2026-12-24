@@ -1,0 +1,12 @@
+{
+  "model": "swan_oversea_arm64",
+  "os": "6.3.2",
+  "api": "36",
+  "abi": "arm64-v8a",
+  "cores": 6,
+  "tick": 100,
+  "cli": "pico-cli/1.0.0 (public) darwin-arm64 node-v24.24.0",
+  "apk_sha256": "3408387db119e0a131eb5cfe8f6a237dec334e042bf06525f6bbb9256b61dcbf",
+  "apk_bytes": 15468132,
+  "file_sha256": "9316b346da6d0a3baf68bc663e63f1458d31306a6f56dd489f59753e1cd08ed1"
+}

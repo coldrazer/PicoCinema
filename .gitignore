@@ -1,0 +1,9 @@
+.gradle/
+build/
+target/
+local.properties
+*.log
+.DS_Store
+__pycache__/
+.ruff_cache/
+*.apk

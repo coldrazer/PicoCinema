@@ -1,0 +1,6 @@
+*.sh text eol=lf
+gradlew text eol=lf
+*.mp4 binary
+*.png binary
+*.jar binary
+benchmarks/pico-*/** -text -whitespace

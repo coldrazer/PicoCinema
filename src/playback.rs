@@ -1,0 +1,68 @@
+use anyhow::{ensure, Result};
+pub const MAX_BYTES: usize = 2048 * 1152 * 3 / 2;
+#[derive(Default, Debug, Clone, Copy)]
+pub struct Layout {
+    pub width: usize,
+    pub height: usize,
+    pub stride: usize,
+    pub rows: usize,
+    pub semi: bool,
+    pub full: bool,
+    pub hd: bool,
+}
+impl Layout {
+    pub fn size(self) -> Result<usize> {
+        ensure!(
+            self.width > 0
+                && self.height > 0
+                && self.stride >= self.width
+                && self.rows >= self.height
+                && self.stride <= 2048
+                && self.rows <= 1152
+                && (self.stride | self.rows | self.width | self.height) & 1 == 0,
+            "unsupported YUV geometry: {self:?}"
+        );
+        let size = self.stride * self.rows * 3 / 2;
+        ensure!(size <= MAX_BYTES, "exceeds screen allocation");
+        Ok(size)
+    }
+}
+#[derive(Default)]
+pub struct Frame {
+    pub bytes: Vec<u8>,
+    pub serial: u64,
+    pub pts: i64,
+    pub layout: Layout,
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn padded_video() {
+        let mut l = Layout {
+            width: 1920,
+            height: 1080,
+            stride: 1920,
+            rows: 1088,
+            ..Default::default()
+        };
+        assert_eq!(l.size().unwrap(), 3133440);
+        l.rows = 1080;
+        l.stride = 1918;
+        assert!(l.size().is_err());
+        l.stride = 1920;
+        l.height = 1079;
+        assert!(l.size().is_err());
+        l.width = 3840;
+        l.stride = 3840;
+        assert!(l.size().is_err());
+    }
+    #[test]
+    fn room_is_valid() {
+        let v = crate::theater::auditorium();
+        assert_eq!(std::mem::size_of::<crate::theater::Vertex>(), 40);
+        assert_eq!(v.len() % 3, 0);
+        assert!(v.iter().all(|v| v.pos.iter().all(|n| n.is_finite())));
+        assert_eq!(v.iter().filter(|v| v.data[2] == 1.).count(), 6);
+    }
+}
