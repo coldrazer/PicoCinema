@@ -1,0 +1,8 @@
+Stopping: dev.coldrazer.picocinema
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=dev.coldrazer.picocinema/android.app.NativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.coldrazer.picocinema/android.app.NativeActivity
+TotalTime: 99
+WaitTime: 106
+Complete

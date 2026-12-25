@@ -47,10 +47,16 @@ void main(){
      c+=vec3(.082,.038,.052)*smoothstep(.1,.456,height);
    }
    c*=.75+.25*clamp(-world.z*.1,0.,1.);
+ }else if(kind==9||kind==10){
+   // Signed distance to the control outline in screen pixels.
+   vec2 halfSize=.5/max(fwidth(uv),vec2(.00001));
+   float radius=min(min(halfSize.x,halfSize.y),kind==10?100.:10.);
+   vec2 d=abs(uv*2.-1.)*halfSize-halfSize+radius;
+   if(length(max(d,0.))>radius)discard;
  }else{
    int state=int(s.layoutInfo.y);
    if((kind==5 && (state!=1&&state!=2))||(kind==6 && state!=1)||(kind==7&&state!=2)||(kind==8&&state!=3))discard;
-   if(kind!=5 && texture(atlas,uv/vec2(1024.,512.)).r<.42)discard;
+   if(kind!=5 && texture(atlas,uv/vec2(1024.,1280.)).r<.42)discard;
  }
  outColor=vec4(s.eye.w>0.5?c:pow(max(c,vec3(0.)),vec3(2.2)),1.);
 }

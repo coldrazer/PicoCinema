@@ -180,7 +180,7 @@ impl<'a> Atlas<'a> {
                 gpu,
                 vk::Extent2D {
                     width: 1024,
-                    height: 512,
+                    height: 1280,
                 },
                 false,
             )?,
@@ -314,7 +314,7 @@ impl<'a> Atlas<'a> {
             )
             .image_extent(vk::Extent3D {
                 width: 1024,
-                height: 512,
+                height: 1280,
                 depth: 1,
             });
         d.cmd_copy_buffer_to_image(

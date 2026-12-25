@@ -31,6 +31,7 @@ impl Layout {
 pub struct Frame {
     pub bytes: Vec<u8>,
     pub serial: u64,
+    pub generation: u64,
     pub pts: i64,
     pub layout: Layout,
 }
@@ -64,5 +65,23 @@ mod tests {
         assert_eq!(v.len() % 3, 0);
         assert!(v.iter().all(|v| v.pos.iter().all(|n| n.is_finite())));
         assert_eq!(v.iter().filter(|v| v.data[2] == 1.).count(), 6);
+    }
+}
+
+// Scale signed PCM with a wider intermediate. Never change Android system volume.
+pub fn gain(bytes: &[u8], percent: u8, out: &mut Vec<i16>) {
+    out.clear();
+    out.extend(bytes.as_chunks::<2>().0.iter().map(|s| {
+        let v = i16::from_le_bytes([s[0], s[1]]);
+        (v as i32 * percent.min(100) as i32 / 100) as i16
+    }));
+}
+#[cfg(test)]
+#[test]
+fn volume_is_bounded() {
+    let mut out = Vec::new();
+    for (v, want) in [(0, [0, 0]), (50, [-16384, 16383]), (100, [-32768, 32767])] {
+        gain(&[0, 128, 255, 127], v, &mut out);
+        assert_eq!(out, want)
     }
 }

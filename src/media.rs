@@ -1,6 +1,9 @@
 //! The media thread owns the NDK objects. Only an owned YUV frame and counters
 //! cross into the renderer. No codec buffer pointer outlives releaseOutputBuffer.
-use crate::playback::{Frame, Layout};
+use crate::{
+    library::{Captions, Movie},
+    playback::{Frame, Layout},
+};
 use android_activity::AndroidApp;
 use anyhow::{bail, ensure, Context, Result};
 use log::{error, info};
@@ -10,37 +13,95 @@ use std::{
     os::fd::{AsRawFd, OwnedFd},
     ptr::{null, null_mut},
     sync::{
-        atomic::{AtomicBool, AtomicI64, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicU8, Ordering::Relaxed},
         Arc, Mutex,
     },
     thread,
     time::{Duration, Instant},
 };
 
+#[derive(Clone, Copy)]
+struct Request {
+    index: usize,
+    target: i64,
+    generation: u64,
+}
 #[derive(Default)]
 pub struct State {
     pub playing: AtomicBool,
     pub stop: AtomicBool,
     pub failed: AtomicBool,
     pub clock: AtomicI64,
+    pub duration: AtomicI64,
+    pub volume: AtomicU8,
+    pub captions: Mutex<Arc<Captions>>,
+    generation: AtomicU64,
+    pending: Mutex<Option<Request>>,
     next: Mutex<Frame>,
 }
 pub struct Player(pub Arc<State>, Option<thread::JoinHandle<()>>);
 impl Player {
-    pub fn start(app: AndroidApp) -> Self {
-        let state = Arc::new(State::default());
+    pub fn start(app: AndroidApp, movies: Arc<[Movie]>, initial: usize) -> Self {
+        let state = Arc::new(State {
+            volume: AtomicU8::new(100),
+            ..Default::default()
+        });
         let shared = state.clone();
         let handle = thread::spawn(move || {
-            if let Err(e) = play(&app, &shared) {
-                error!("Playback error: {e:#}");
-                shared.failed.store(true, Relaxed);
+            let mut request = Request {
+                index: initial,
+                target: 0,
+                generation: 0,
+            };
+            let mut serial = 0;
+            let mut loaded = None;
+            loop {
+                let movie = &movies[request.index];
+                if loaded != Some(request.index) {
+                    let captions = Captions::load(movie);
+                    *shared.captions.lock().unwrap() = Arc::new(captions);
+                    loaded = Some(request.index);
+                }
+                info!(
+                    "LOAD index={} target={} cues={}",
+                    request.index,
+                    request.target,
+                    shared.captions.lock().unwrap().len()
+                );
+                shared.failed.store(false, Relaxed);
+                if let Err(e) = play(&app, &shared, movie, request, &mut serial) {
+                    error!("Playback error: {e:#}");
+                    shared.failed.store(true, Relaxed);
+                }
+                loop {
+                    if shared.stop.load(Relaxed) {
+                        return;
+                    }
+                    if let Some(r) = shared.pending.lock().unwrap().take() {
+                        request = r;
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(10));
+                }
             }
         });
         Self(state, Some(handle))
     }
+    // Replace pending seeks so a burst of input cannot build up a decode queue.
+    pub fn load(&self, index: usize, target: i64) -> u64 {
+        let mut pending = self.0.pending.lock().unwrap();
+        let generation = self.0.generation.fetch_add(1, Relaxed) + 1;
+        *pending = Some(Request {
+            index,
+            target,
+            generation,
+        });
+        self.0.clock.store(target, Relaxed);
+        generation
+    }
     pub fn receive(&self, current: &mut Frame) {
         if let Ok(mut next) = self.0.next.try_lock() {
-            if next.serial > current.serial {
+            if next.serial > current.serial && next.generation == self.0.generation.load(Relaxed) {
                 std::mem::swap(current, &mut next);
             }
         }
@@ -59,21 +120,15 @@ struct Source {
     offset: i64,
     length: i64,
 }
-fn source(app: &AndroidApp) -> Result<Source> {
-    for dir in [app.external_data_path(), app.internal_data_path()]
-        .into_iter()
-        .flatten()
-    {
-        let path = dir.join("movie.mp4");
-        if path.is_file() {
-            info!("Source local movie.mp4");
-            let file = std::fs::File::open(path)?;
-            return Ok(Source {
-                length: file.metadata()?.len() as i64,
-                offset: 0,
-                fd: file.into(),
-            });
-        }
+fn source(app: &AndroidApp, movie: &Movie) -> Result<Source> {
+    if let Some(path) = &movie.file {
+        info!("Source local MP4");
+        let file = std::fs::File::open(path)?;
+        return Ok(Source {
+            length: file.metadata()?.len() as i64,
+            offset: 0,
+            fd: file.into(),
+        });
     }
     let asset = app
         .asset_manager()
@@ -164,7 +219,7 @@ impl Drop for Decoder {
     }
 }
 impl Decoder {
-    fn open(src: &Source, video: bool) -> Result<Option<Self>> {
+    fn open(src: &Source, video: bool, target: i64) -> Result<Option<Self>> {
         unsafe {
             let ex = AMediaExtractor_new();
             ensure!(!ex.is_null(), "extractor");
@@ -198,6 +253,13 @@ impl Decoder {
                     continue;
                 }
                 check(AMediaExtractor_selectTrack(ex, idx))?;
+                if target > 0 {
+                    check(AMediaExtractor_seekTo(
+                        ex,
+                        target,
+                        SeekMode::AMEDIAEXTRACTOR_SEEK_PREVIOUS_SYNC,
+                    ))?;
+                }
                 d.codec = AMediaCodec_createDecoderByType(mime);
                 ensure!(!d.codec.is_null(), "no decoder for {kind}");
                 let mut name = null_mut();
@@ -352,6 +414,7 @@ struct Sound {
     first_pts: i64,
     started: bool,
     draining: bool,
+    scaled: Vec<i16>,
 }
 impl Drop for Sound {
     fn drop(&mut self) {
@@ -394,11 +457,12 @@ impl Sound {
                 written: 0,
                 first_pts: d.pts(),
                 draining: false,
+                scaled: Vec::new(),
                 started: false,
             })
         }
     }
-    fn write(&mut self, d: &mut Decoder) -> Result<()> {
+    fn write(&mut self, d: &mut Decoder, volume: u8) -> Result<()> {
         let data = d.bytes()?;
         let stride = self.channels * 2;
         ensure!(
@@ -406,14 +470,13 @@ impl Sound {
             "bad PCM"
         );
         let left = &data[self.partial..];
-        let n = unsafe {
-            AAudioStream_write(
-                self.stream,
-                left.as_ptr().cast(),
-                (left.len() / stride) as i32,
-                0,
-            )
+        let pcm = if volume == 100 {
+            left.as_ptr().cast()
+        } else {
+            crate::playback::gain(left, volume, &mut self.scaled);
+            self.scaled.as_ptr().cast()
         };
+        let n = unsafe { AAudioStream_write(self.stream, pcm, (left.len() / stride) as i32, 0) };
         ensure!(n >= 0, "AAudio write {n}");
         self.written += n as i64;
         self.partial += n as usize * stride;
@@ -454,22 +517,36 @@ impl Sound {
         self.first_pts + position.clamp(0, self.written) * 1_000_000 / self.rate
     }
 }
-fn play(app: &AndroidApp, state: &State) -> Result<()> {
-    let src = source(app)?;
-    let mut video = Decoder::open(&src, true)?.context("no video")?;
-    let mut audio = Decoder::open(&src, false)?;
+fn play(
+    app: &AndroidApp,
+    state: &State,
+    movie: &Movie,
+    request: Request,
+    sequence: &mut u64,
+) -> Result<()> {
+    let src = source(app, movie)?;
+    let mut target = request.target;
+    let mut video = Decoder::open(&src, true, target)?.context("no video")?;
+    let mut duration = 0i64;
+    unsafe {
+        AMediaFormat_getInt64(video.format.0, c"durationUs".as_ptr(), &mut duration);
+    }
+    state.duration.store(duration.max(0), Relaxed);
+    let mut audio = Decoder::open(&src, false, target)?;
+    info!("Duration {duration} us");
     let mut sound: Option<Sound> = None;
-    let mut serial = 0;
+    let mut serial = *sequence;
     let mut loops = 0;
     let mut active = false;
-    let mut now = 0i64;
+    let mut now = target;
+    state.clock.store(target, Relaxed);
     let mut last = Instant::now();
     let mut log_at = last;
-    let mut base = 0;
+    let mut base = serial;
     let mut last_pts = 0;
     let mut period = 41667;
     let mut reusable = Vec::new();
-    while !state.stop.load(Relaxed) {
+    while !state.stop.load(Relaxed) && state.generation.load(Relaxed) == request.generation {
         let playing = state.playing.load(Relaxed);
         if playing != active {
             if let Some(a) = sound.as_ref().filter(|a| !a.draining) {
@@ -486,7 +563,7 @@ fn play(app: &AndroidApp, state: &State) -> Result<()> {
             last = Instant::now();
             info!("Playing {active}");
         }
-        if !active {
+        if !active && serial != base {
             thread::sleep(Duration::from_millis(8));
             continue;
         }
@@ -499,16 +576,50 @@ fn play(app: &AndroidApp, state: &State) -> Result<()> {
             thread::sleep(Duration::from_millis(2));
             continue;
         }
-        if let Some(a) = &mut audio {
+        // An extractor seeks to a keyframe. Decode the intervening GOP on
+        // this worker and publish one preview frame even when paused.
+        if serial == base
+            && target > 0
+            && video.pts() < target - 1500
+            && video.output.as_ref().is_some_and(|(_, b)| b.flags & 4 == 0)
+        {
+            video.release()?;
+            continue;
+        }
+        if serial == base && target > 0 {
+            now = now.max(video.pts());
+        }
+        if let Some(a) = audio.as_mut().filter(|_| active) {
             for _ in 0..4 {
                 if !a.pump()? {
                     break;
                 }
                 if sound.is_none() {
-                    sound = Some(Sound::open(a)?);
+                    let mut skip = 0;
+                    if target > 0 && a.pts() < target {
+                        let rate = i64::from(a.format.int(c"sample-rate", 0));
+                        let stride = i64::from(a.format.int(c"channel-count", 0)) * 2;
+                        ensure!(
+                            (1..=384000).contains(&rate) && matches!(stride, 2 | 4),
+                            "bad audio format"
+                        );
+                        let frames =
+                            (target.saturating_sub(a.pts()).saturating_mul(rate)) / 1_000_000;
+                        skip = frames.saturating_mul(stride) as usize;
+                        if skip >= a.bytes()?.len() {
+                            a.release()?;
+                            continue;
+                        }
+                    }
+                    let mut stream = Sound::open(a)?;
+                    stream.partial = skip;
+                    if target > 0 {
+                        stream.first_pts = stream.first_pts.max(target);
+                    }
+                    sound = Some(stream);
                 }
                 let s = sound.as_mut().unwrap();
-                s.write(a)?;
+                s.write(a, state.volume.load(Relaxed))?;
                 if a.output.is_some() {
                     break;
                 }
@@ -530,11 +641,11 @@ fn play(app: &AndroidApp, state: &State) -> Result<()> {
             } else {
                 now = now.max(s.clock());
             }
-        } else if audio.as_ref().is_none_or(|a| a.eos) {
+        } else if active && audio.as_ref().is_none_or(|a| a.eos) {
             now += delta;
         }
         state.clock.store(now, Relaxed);
-        if ready && video.pts() <= now + 1500 {
+        if ready && (serial == base || video.pts() <= now + 1500) {
             let l = video.format.layout()?;
             let size = l.size()?;
             let data = video.bytes()?;
@@ -546,17 +657,25 @@ fn play(app: &AndroidApp, state: &State) -> Result<()> {
             reusable.clear();
             reusable.extend_from_slice(&data[..size]);
             let pts = video.pts();
-            if pts > last_pts {
+            if serial != base && pts > last_pts {
                 period = pts - last_pts;
             }
             last_pts = pts;
             video.release()?;
             serial += 1;
+            *sequence = serial;
+            if serial == base + 1 {
+                info!(
+                    "PRESENT index={} target={target} pts={pts} active={active}",
+                    request.index
+                );
+            }
             let mut next = state.next.lock().unwrap();
             std::mem::swap(&mut reusable, &mut next.bytes);
             next.layout = l;
             next.pts = pts;
             next.serial = serial;
+            next.generation = request.generation;
         }
         if log_at.elapsed() >= Duration::from_secs(5) {
             log_at = Instant::now();
@@ -588,9 +707,10 @@ fn play(app: &AndroidApp, state: &State) -> Result<()> {
             // Reopen AAC so the decoder sees the original priming samples.
             if audio.is_some() {
                 drop(audio.take());
-                audio = Decoder::open(&src, false)?;
+                audio = Decoder::open(&src, false, 0)?;
             }
             video.reset()?;
+            target = 0;
             last_pts = 0;
             now = 0;
             last = Instant::now();

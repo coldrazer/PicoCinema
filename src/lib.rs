@@ -6,8 +6,12 @@ mod capture;
 mod controls;
 #[cfg(target_os = "android")]
 mod gpu;
+#[cfg(any(target_os = "android", test))]
+mod library;
 #[cfg(target_os = "android")]
 mod media;
+#[cfg(any(target_os = "android", test))]
+mod panel;
 #[cfg(target_os = "android")]
 mod platform;
 #[cfg(any(target_os = "android", test))]

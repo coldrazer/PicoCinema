@@ -6,11 +6,14 @@ type Session = xr::Session<xr::Vulkan>;
 
 struct Side {
     path: xr::Path,
+    space: xr::Space,
+    down: bool,
 }
 
 pub struct Controls {
     sides: [Side; 2],
 
+    aim: xr::Action<xr::Posef>,
     select: xr::Action<bool>,
     set: xr::ActionSet,
 }
@@ -22,6 +25,7 @@ impl Controls {
         let users = ["/user/hand/right", "/user/hand/left"];
         let paths = [x.string_to_path(users[0])?, x.string_to_path(users[1])?];
 
+        let aim = set.create_action::<xr::Posef>("aim", "Aim", &paths)?;
         let select = set.create_action::<bool>("select", "Select", &paths)?;
         let ex = x.exts();
         for (profile, trigger, enabled) in [
@@ -53,6 +57,10 @@ impl Controls {
             let mut bindings = Vec::new();
             for u in users {
                 bindings.push(xr::Binding::new(
+                    &aim,
+                    x.string_to_path(&format!("{u}/input/aim/pose"))?,
+                ));
+                bindings.push(xr::Binding::new(
                     &select,
                     x.string_to_path(&format!("{u}/input/{trigger}"))?,
                 ));
@@ -66,15 +74,67 @@ impl Controls {
         }
         s.attach_action_sets(&[&set])?;
 
-        let sides = paths.map(|path| Side { path });
-        Ok(Self { sides, select, set })
+        let side = |path| -> Result<Side> {
+            Ok(Side {
+                path,
+                space: aim.create_space(s, path, xr::Posef::IDENTITY)?,
+                down: false,
+            })
+        };
+        Ok(Self {
+            sides: [side(paths[0])?, side(paths[1])?],
+            select,
+            aim,
+            set,
+        })
     }
-    pub fn pressed(&self, s: &Session) -> bool {
-        s.sync_actions(&[(&self.set).into()]).is_ok()
-            && self.sides.iter().any(|side| {
-                self.select
+    pub fn poll(
+        &mut self,
+        s: &Session,
+        world: &xr::Space,
+        time: xr::Time,
+        head: xr::Posef,
+    ) -> [(Option<[f32; 2]>, bool); 2] {
+        if s.sync_actions(&[(&self.set).into()]).is_err() {
+            return [(None, false); 2];
+        }
+        self.sides
+            .each_mut()
+            .map(|side| {
+                let pressed = self
+                    .select
                     .state(s, side.path)
-                    .is_ok_and(|a| a.is_active && a.current_state)
+                    .is_ok_and(|a| a.is_active && a.current_state);
+                let clicked = pressed && !side.down;
+                side.down = pressed;
+                let valid = xr::SpaceLocationFlags::POSITION_VALID
+                    | xr::SpaceLocationFlags::ORIENTATION_VALID;
+                let pose = if self.aim.is_active(s, side.path).unwrap_or(false) {
+                    side.space
+                        .locate(world, time)
+                        .ok()
+                        .filter(|p| p.location_flags.contains(valid))
+                        .map(|p| p.pose)
+                } else {
+                    None
+                };
+                let hit = pose.and_then(crate::panel::point);
+                if clicked {
+                    log::info!("Trigger aim={hit:?}");
+                }
+                (hit, clicked)
+            })
+            .map(|(hit, click)| {
+                (
+                    hit.or_else(|| {
+                        if click {
+                            crate::panel::point(head)
+                        } else {
+                            None
+                        }
+                    }),
+                    click,
+                )
             })
     }
 }

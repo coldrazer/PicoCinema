@@ -77,7 +77,9 @@ mod tests {
             },
             ..Default::default()
         };
-        assert!(movie.bytes.is_empty() && movie.serial == 0 && movie.pts == 0);
+        assert!(
+            movie.bytes.is_empty() && movie.serial == 0 && movie.pts == 0 && movie.generation == 0
+        );
         view.pose.position.x = -0.032;
         let left = constants(&view, &movie, 0, false);
         view.pose.position.x = 0.032;

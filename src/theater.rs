@@ -17,7 +17,7 @@ fn shade(c: Point, f: f32) -> Point {
     c.map(|x| x * f)
 }
 #[derive(Default)]
-struct Room(Vec<Vertex>);
+pub struct Room(pub Vec<Vertex>);
 impl Room {
     fn face(&mut self, v: [Point; 4], c: Point, kind: f32) {
         self.rect_uv(v, c, kind, [0., 0., 1., 1.]);
@@ -32,7 +32,7 @@ impl Room {
             });
         }
     }
-    fn flat(&mut self, [x, y, z]: Point, w: f32, h: f32, c: Point, kind: f32) {
+    pub fn flat(&mut self, [x, y, z]: Point, w: f32, h: f32, c: Point, kind: f32) {
         let (a, b, l, r) = (y + h * 0.5, y - h * 0.5, x - w * 0.5, x + w * 0.5);
         self.face([[l, a, z], [r, a, z], [r, b, z], [l, b, z]], c, kind);
     }
@@ -53,7 +53,7 @@ impl Room {
             self.face(corners.map(p), shade(c, k), 0.);
         }
     }
-    fn label(
+    pub fn label(
         &mut self,
         text: &str,
         [cx, cy, z]: Point,
@@ -62,7 +62,7 @@ impl Room {
         c: Point,
         kind: f32,
     ) {
-        let glyphs = text.bytes().map(|b| GLYPHS[(b - 32) as usize]);
+        let glyphs = text.chars().map(glyph);
         let scale = h / 36.;
         let mut x =
             cx - (glyphs.clone().map(|g| g[6] * scale + tracking).sum::<f32>() - tracking) * 0.5;
@@ -271,4 +271,16 @@ pub fn auditorium() -> Vec<Vertex> {
         8.,
     );
     r.0
+}
+
+pub fn glyph(c: char) -> [f32; 7] {
+    let c = match c {
+        '–' | '—' => '-',
+        '‘' | '’' => '\'',
+        '“' | '”' => '"',
+        '\u{a0}' => ' ',
+        ' '..='~' | '¡'..='ÿ' => c,
+        _ => '?',
+    };
+    GLYPHS[c as usize - 32]
 }

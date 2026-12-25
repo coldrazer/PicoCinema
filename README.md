@@ -4,11 +4,11 @@
 
 <p align="center">
   <strong>A private movie theater for PICO</strong><br>
-  Watch local movies in VR with a native Rust player built on OpenXR and Vulkan.
+  Browse local movies, jump to a scene and turn on subtitles in VR.<br>Native Rust · OpenXR · Vulkan
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.2.0/PicoCinema-0.2.0-debug.apk">Download APK</a></strong>
+  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.3.0/PicoCinema-0.3.0-debug.apk">Download APK</a></strong>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/#preview">Watch preview</a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/benchmarks.html">Benchmarks</a>
@@ -16,74 +16,91 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.2.0">v0.2.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 14.75 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
+  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.3.0">v0.3.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 15.62 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
 </p>
 
 ## Inside the theater
 
 Take a seat 10 meters from a 13.4-meter screen. Turn your head to look down the aisles, then turn back to the film. The screen stays in place as the two eye views follow your head. Playback runs entirely on the device, without an account, network connection or streaming PC.
 
-[![PICO Emulator capture showing Orbit on the screen between red curtains and rows of seats](benchmarks/pico-0.2.0/720p24/theater.png)](https://coldrazer.github.io/PicoCinema/#preview)
+[![PICO Emulator capture showing the timeline, captions and volume controls for Orbit](benchmarks/pico-0.3.0/controls/playback.png)](https://coldrazer.github.io/PicoCinema/#preview)
 
-*Actual PICO Emulator capture · [Orbit](app/src/main/assets/orbit.mp4), the 24-second short included in the APK · [10-second silent preview](https://coldrazer.github.io/PicoCinema/#preview)*
+*Actual PICO Emulator capture · [Orbit](app/src/main/assets/orbit.mp4), the 24-second short included in the APK · [Silent controls preview](https://coldrazer.github.io/PicoCinema/#preview)*
 
 ## Quick start
 
-Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.2.0/PicoCinema-0.2.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.2.0/PicoCinema-0.2.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
+Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.3.0/PicoCinema-0.3.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.3.0/PicoCinema-0.3.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
 
 From the download folder, run these commands with Android Platform Tools installed. Replace `emulator-5554` with the serial shown by `adb devices`.
 
 ```sh
 adb devices
-adb -s emulator-5554 install -r PicoCinema-0.2.0-debug.apk
+adb -s emulator-5554 install -r PicoCinema-0.3.0-debug.apk
 ```
 
-Open **PicoCinema** from the launcher. *Orbit* starts automatically on first launch. Pull either controller trigger to pause or resume. In the emulator, press **Space** or the media play/pause key. Playback pauses when the app loses focus and loops at the end of the film.
+Open **PicoCinema** from the launcher. The included short *Orbit* starts automatically on a fresh install. The controls appear for five seconds and stay open when paused. Pull the trigger over the picture to pause and show them again.
 
-### Play your own movie
+## Add a movie
 
-Use a **2D H.264 MP4** up to **1920 × 1080** with mono or stereo AAC audio, or no audio. The included helper copies one movie to app storage and relaunches the player.
+Use a **2D H.264 MP4** up to **1920 × 1080** with mono or stereo AAC, or no audio. From a computer with ADB, copy each title into the library. The subtitle argument is optional.
 
 ```sh
 git clone https://github.com/coldrazer/PicoCinema.git
 cd PicoCinema
-./tools/load-movie.sh emulator-5554 "/path/to/your movie.mp4"
+./tools/add-movie.sh emulator-5554 "/path/Example.mp4" "/path/Example.srt"
 ```
 
-To switch back to *Orbit*, run `./tools/load-movie.sh emulator-5554 --demo`.
+The helper relaunches the theater. Choose **Movies** and select the title. The helper accepts filenames with English letters, numbers, spaces, dots, hyphens and underscores. It refuses to replace an existing title.
+
+### In the headset
+
+Aim either controller at the panel and pull the trigger to select. The gold dot shows the target.
+
+| Action | Controller | Emulator keyboard |
+|:---|:---|:---|
+| Browse | **Movies**, then select a row. **Close** returns to the previous state. | **B**, ↑ ↓, **Enter**. Use ← → for pages. |
+| Pause or resume | **Play**, **Pause** or the picture | **Space** |
+| Seek | Select a point on the timeline or jump ten seconds | ← → jump ten seconds. **R** restarts. |
+| Subtitles | **CC on** or **CC off** | **C** |
+| Volume | **−** or **+** changes app volume by 10%. Select the percentage to mute or restore. | ↓ ↑ and **M** |
+| Reveal controls | Trigger while hidden also pauses playback | **H** while playing |
+
+![Movie selection inside the PICO Emulator](benchmarks/pico-0.3.0/controls/library.png)
 
 <details>
-<summary><strong>File compatibility, storage and troubleshooting</strong></summary>
+<summary><strong>Storage, subtitles and format limits</strong></summary>
 
-- Use unencrypted, unrotated 8-bit SDR video with even dimensions, square pixels and continuous timestamps. The decoder must provide I420 or NV12 output. PicoCinema uses the first video and audio tracks and preserves the picture's aspect ratio.
-- The player checks for `movie.mp4` in external app storage, then internal storage, then opens the bundled film. The helper uses `/sdcard/Android/data/dev.coldrazer.picocinema/files/` and keeps timestamped backups of previous selections. These consume device space. Keep your originals because uninstalling removes app data.
-- This version has no file browser, seeking, subtitles, HDR, protected streaming or stereoscopic movie playback. There is a short pause when the decoder restarts a film.
-- If a file fails, restore the demo and check `adb -s emulator-5554 logcat -s PicoCinema:I`.
+- The app scans its own `Movies` directories at launch. For manual import use `/sdcard/Android/data/dev.coldrazer.picocinema/files/Movies/` and put `Example.srt` or `Example.vtt` beside `Example.mp4`. Restart the app after copying. Preserve your originals because uninstalling removes app data.
+- The optional legacy [single-file loader](tools/load-movie.sh) puts `movie.mp4` in the parent directory as the startup title. Use `./tools/load-movie.sh emulator-5554 --demo` to return to *Orbit*. This keeps a timestamped backup and leaves the library intact.
+- Captions start enabled. Use a plain UTF-8 SRT or WebVTT sidecar up to 2 MiB. SRT takes priority. The renderer supports up to three lines, basic Latin and Latin-1 characters. Other glyphs may show as question marks. Embedded tracks, positioning and styling are unsupported.
+- Use unencrypted, unrotated 8-bit SDR video with even dimensions, square pixels and continuous timestamps. The decoder must provide I420 or NV12. The player uses the first video and audio tracks and preserves aspect ratio. HDR, protected streaming and 3D movies are unsupported.
+- The film loops after a short decoder reset. A seek decodes forward from the preceding keyframe. Longer keyframe intervals can increase the wait. If a file fails, choose another movie and inspect `adb -s emulator-5554 logcat -s PicoCinema:I`.
 
 </details>
 
 ## PICO Emulator benchmarks
 
-Each test recorded 3,600 consecutive OpenXR submission intervals after warmup on a 60 Hz emulator. Both playback runs completed two full loops with **zero skipped decoded frames and zero reported audio underruns**.
+Across the two playback tests, the app skipped **0 decoded frames** and AAudio reported **0 underruns** at the four completed loop boundaries. A separate test measured **333.7 ms median** and **467.7 ms worst case** from a seek request to the first replacement OpenXR submission across 15 seeks.
 
 | Measurement | 720p · 24 fps | 1080p · 30 fps | Paused |
 |:---|---:|---:|---:|
-| OpenXR submissions per second | 60.00 | 60.00 | 59.98 |
-| P99 interval | 17.45 ms | 18.62 ms | 19.02 ms |
-| Longest interval | 18.74 ms | 25.64 ms | 32.99 ms |
-| Intervals over 25 ms | 0 | 1 | 1 |
-| Mean GPU time for both eyes | 0.76 ms | 0.76 ms | 0.77 ms |
-| App memory (PSS) | 74.23 MiB | 99.29 MiB | 73.52 MiB |
+| OpenXR submissions per second | 60.00 | 60.00 | 60.00 |
+| P99 interval | 17.45 ms | 17.51 ms | 17.72 ms |
+| Longest interval | 19.67 ms | 22.06 ms | 21.09 ms |
+| Intervals over 25 ms | 0 | 0 | 0 |
+| Mean GPU time for both eyes | 0.781 ms | 0.791 ms | 0.795 ms |
+| App memory (PSS) | 75.29 MiB | 100.41 MiB | 74.53 MiB |
 
-The 1080p test used an upscaled copy of *Orbit*. The timings measure completed `xrEndFrame` calls. Displayed FPS remains unknown because PICO CLI returned no app FPS samples and marked its 90 FPS fallback check **FAIL**. These three single runs cannot establish headset performance.
+Each test captured 3,600 OpenXR submission intervals on a 60 Hz emulator. The 1080p load test used an upscaled copy of *Orbit*. PICO CLI supplied no app FPS and returned **FAIL** against its 90 FPS fallback. Submission rates cannot establish displayed FPS or physical headset performance.
 
-**[Explore the frame traces](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Full results and method](benchmarks/README.md) · [Raw CSV](benchmarks/pico-0.2.0/summary.csv) · [Reproduce the tests](benchmarks/README.md#reproduce)
+**[Interactive report](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Methods and comparison with 0.2.0](benchmarks/README.md) · [Frame summary](benchmarks/pico-0.3.0/summary.csv) · [Seek timings](benchmarks/pico-0.3.0/controls/timings.csv)
 
 ## Under the hood
 
 | Component | Implementation |
 |:---|:---|
 | [Theater](src/theater.rs) | Rust builds the auditorium in meters. [OpenXR](src/view.rs) supplies separate eye poses and projections. |
+| [Controls](src/panel.rs) | A world-space panel uses OpenXR aim poses for hit testing and per-image Vulkan buffers for UI geometry. [Library and captions](src/library.rs) use app storage and the media clock. |
 | [Video and audio](src/media.rs) | A dedicated thread drives Android NDK media extractors and MediaCodec decoders. AAudio timestamps pace video, with a monotonic clock for silent files. |
 | [Vulkan renderer](src/gpu.rs) | The renderer copies YUV frames through CPU memory into per-image buffers. A [fragment shader](shaders/cinema.frag) handles color conversion, filtering and aspect fit. |
 | [Android integration](src/platform.rs) | NativeActivity loads Rust directly. A JNI call requests display priority. Gradle packages the Khronos loader. The app has no Java or Kotlin source. |

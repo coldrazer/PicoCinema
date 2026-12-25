@@ -65,7 +65,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let instance = entry.create_instance(
         &xr::ApplicationInfo {
             application_name: "PicoCinema",
-            application_version: 2,
+            application_version: 3,
             engine_name: "PicoCinema",
             engine_version: 1,
             api_version: xr::Version::new(1, 0, 0),
@@ -85,9 +85,8 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let (session, mut waiter, mut stream) =
         unsafe { instance.create_session::<xr::Vulkan>(system, &gpu.binding()) }
             .context("OpenXR session")?;
-    let controls = crate::controls::Controls::new(&session)?;
-    let mut held = false;
-    let mut paused = false;
+    let mut controls = crate::controls::Controls::new(&session)?;
+
     let modes = instance.enumerate_environment_blend_modes(system, STEREO)?;
     let blend = modes
         .iter()
@@ -143,14 +142,27 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let mut buffer = xr::EventDataBuffer::new();
     let mut running = false;
     let mut focused = false;
-    let player = Player::start(app.clone());
+    let (movies, initial) = crate::library::scan(
+        [app.external_data_path(), app.internal_data_path()]
+            .into_iter()
+            .flatten(),
+    );
+    use crate::panel::{Action::*, Panel};
+    use std::sync::Arc;
+    let movies: Arc<[_]> = movies.into();
+    info!("Library titles={}", movies.len());
+    let mut panel = Panel::new(initial);
+    let player = Player::start(app.clone(), movies.clone(), initial);
+    let mut pending = None;
+    let mut actions = Vec::with_capacity(8);
+    let mut track = Arc::new(crate::library::Captions::default());
     let mut film = Frame::default();
     let mut capture = crate::capture::Capture::default();
     crate::platform::display_priority(app);
     let mut resumed = true;
     loop {
         let mut destroyed = false;
-        let mut toggle = false;
+
         let mut reset = false;
         let delay = if running { 0 } else { 15 };
         app.poll_events(Some(Duration::from_millis(delay)), |event| match event {
@@ -166,19 +178,33 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                         };
                         if let InputEvent::KeyEvent(key) = event {
                             use android_activity::input::Keycode;
-                            if matches!(
-                                key.key_code(),
-                                Keycode::Space | Keycode::MediaPlayPause | Keycode::T
-                            ) {
-                                if key.action() == KeyAction::Down && key.repeat_count() == 0 {
-                                    if key.key_code() == Keycode::T {
-                                        reset = true;
-                                    } else {
-                                        toggle = true;
-                                    }
+                            let action = match key.key_code() {
+                                Keycode::T => None,
+                                Keycode::Space | Keycode::MediaPlayPause => Some(Toggle),
+                                Keycode::B => Some(Browser),
+                                Keycode::H => Some(if panel.visible() { Hide } else { Show }),
+                                Keycode::C => Some(Subtitles),
+                                Keycode::M => Some(Mute),
+                                Keycode::Enter | Keycode::DpadCenter => Some(Confirm),
+                                Keycode::DpadLeft if panel.browsing => Some(Page(-1)),
+                                Keycode::DpadRight if panel.browsing => Some(Page(1)),
+                                Keycode::DpadUp if panel.browsing => Some(Move(-1)),
+                                Keycode::DpadDown if panel.browsing => Some(Move(1)),
+                                Keycode::DpadLeft | Keycode::MediaRewind => Some(Jump(-10)),
+                                Keycode::DpadRight | Keycode::MediaFastForward => Some(Jump(10)),
+                                Keycode::DpadUp => Some(Volume(10)),
+                                Keycode::DpadDown => Some(Volume(-10)),
+                                Keycode::R => Some(Seek(0)),
+                                _ => return InputStatus::Unhandled,
+                            };
+                            if key.action() == KeyAction::Down && key.repeat_count() == 0 {
+                                if let Some(a) = action {
+                                    actions.push(a)
+                                } else {
+                                    reset = true
                                 }
-                                return InputStatus::Handled;
                             }
+                            return InputStatus::Handled;
                         }
                         InputStatus::Unhandled
                     }) {}
@@ -212,15 +238,13 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                 _ => {}
             }
         }
-        if toggle {
-            paused = !paused;
-        }
+
         if reset {
             capture.reset();
             info!("Capture reset");
         }
         let can_play = focused && resumed && running;
-        player.0.playing.store(can_play && !paused, Relaxed);
+        player.0.playing.store(can_play && panel.playing(), Relaxed);
         if !running {
             continue;
         }
@@ -241,19 +265,39 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
             stream.end(time, blend, &[])?;
             continue;
         }
+        panel.now = player.0.clock.load(Relaxed);
+        panel.duration = player.0.duration.load(Relaxed);
+        panel.failed = player.0.failed.load(Relaxed);
+        let mut rays = [None; 2];
         if can_play {
-            let pressed = controls.pressed(&session);
-            if pressed && !held {
-                paused = !paused;
-                player.0.playing.store(!paused, Relaxed);
+            let input = controls.poll(&session, &space, time, eyes[0].pose);
+            rays = input.map(|(pt, _)| pt);
+            if let Some((pt, _)) = input.into_iter().find(|(_, click)| *click) {
+                actions.push(panel.click(pt));
             }
-            held = pressed;
+            for action in actions.drain(..) {
+                let old = panel.current;
+                if let Some(target) = panel.act(action, movies.len()) {
+                    if panel.current != old {
+                        film = Frame::default();
+                        player.0.duration.store(0, Relaxed);
+                    }
+                    pending = Some((Instant::now(), player.load(panel.current, target), target));
+                }
+                player.0.volume.store(panel.volume, Relaxed);
+                player.0.playing.store(panel.playing(), Relaxed);
+            }
+        } else {
+            actions.clear();
         }
         player.receive(&mut film);
-        let status = if player.0.failed.load(Relaxed) {
+        if let Ok(c) = player.0.captions.try_lock() {
+            track = Arc::clone(&c);
+        }
+        panel.paint(&movies, &track, rays);
+        let paused = !panel.playing();
+        let status = if panel.failed {
             2
-        } else if paused {
-            1
         } else if film.serial == 0 {
             3
         } else {
@@ -263,7 +307,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         swapchain.wait_image(xr::Duration::INFINITE)?;
         let start = Instant::now();
 
-        let draw = renderer.draw(index, &eyes, &film, status);
+        let draw = renderer.draw(index, &eyes, &film, status, &panel.mesh.0);
         let drawn = Instant::now();
         let draw_ms = (drawn - start).as_secs_f64() * 1000.;
         swapchain.release_image()?;
@@ -284,6 +328,17 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
             .views(&views);
         stream.end(time, blend, &[&layer])?;
         let end = Instant::now();
+        if let Some((start, generation, target)) = pending {
+            if film.generation == generation {
+                info!(
+                    "FIRST_SUBMIT index={} target={target} pts={} elapsed_us={} paused={paused}",
+                    panel.current,
+                    film.pts,
+                    end.duration_since(start).as_micros()
+                );
+                pending = None;
+            }
+        }
         let clock = player.0.clock.load(Relaxed);
         if can_play && film.serial > 0 {
             capture.record(

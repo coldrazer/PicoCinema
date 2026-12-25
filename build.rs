@@ -34,14 +34,14 @@ fn main() {
 
 fn atlas() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let mut pixels = vec![0u8; 1024 * 512];
+    let mut pixels = vec![0u8; 1024 * 1280];
     let font = fontdue::Font::from_bytes(
         epaint_default_fonts::UBUNTU_LIGHT,
         fontdue::FontSettings::default(),
     )
     .unwrap();
-    let mut metrics = String::from("pub const GLYPHS:[[f32;7];95]=[\n");
-    for i in 0..95 {
+    let mut metrics = String::from("pub const GLYPHS:[[f32;7];224]=[\n");
+    for i in 0..224 {
         let (m, b) = font.rasterize((32 + i) as u8 as char, 48.);
         let x = (i % 16) * 64 + 4;
         let y = (i / 16) * 80 + 4;

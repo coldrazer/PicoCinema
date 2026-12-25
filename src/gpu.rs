@@ -146,6 +146,7 @@ pub struct Renderer<'a> {
     pipelines: Vec<vk::Pipeline>,
     atlas: Atlas<'a>,
     depth: Image<'a>,
+    overlays: Vec<Buffer<'a>>,
     models: Buffer<'a>,
     vertices: u32,
     film: Vec<Buffer<'a>>,
@@ -226,6 +227,16 @@ impl<'a> Renderer<'a> {
             layout: vk::PipelineLayout::null(),
             pipelines: vec![],
 
+            overlays: images
+                .iter()
+                .map(|_| {
+                    Buffer::new(
+                        gpu,
+                        16 + 4096 * std::mem::size_of::<Vertex>(),
+                        vk::BufferUsageFlags::VERTEX_BUFFER | vk::BufferUsageFlags::INDIRECT_BUFFER,
+                    )
+                })
+                .collect::<Result<_>>()?,
             models,
             vertices: vertices.len() as u32,
             atlas: Atlas::new(gpu, &frames, &film)?,
@@ -509,6 +520,7 @@ impl<'a> Renderer<'a> {
         eyes: &[xr::View],
         movie: &Frame,
         status: u32,
+        overlay: &[Vertex],
     ) -> Result<Option<f64>> {
         let d = &self.gpu.device;
         let cmd = self.commands[index];
@@ -520,6 +532,12 @@ impl<'a> Renderer<'a> {
         }
         let gpu_ms = self.completed[index].take();
         unsafe {
+            // DrawIndirect keeps the recorded eye passes reusable as the UI changes.
+            // The first 16 bytes are VkDrawIndirectCommand, then vertex data.
+            let ui = &mut self.overlays[index];
+            ui.write_at(16, bytes(overlay))?;
+            let args = [overlay.len() as u32, 1, 0, 0];
+            ui.write(std::slice::from_raw_parts(args.as_ptr().cast(), 16))?;
             let frame = &mut self.frames[index];
             if self.uploaded[index] != Some(movie.serial) && !movie.bytes.is_empty() {
                 self.film[index].write(&movie.bytes)?;
@@ -576,6 +594,8 @@ impl<'a> Renderer<'a> {
                     d.cmd_bind_pipeline(cmd, bind, self.pipelines[0]);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[self.models.handle], &[0]);
                     d.cmd_draw(cmd, self.vertices, 1, 0, 0);
+                    d.cmd_bind_vertex_buffers(cmd, 0, &[ui.handle], &[16]);
+                    d.cmd_draw_indirect(cmd, ui.handle, 0, 1, 16);
                     d.cmd_end_render_pass(cmd);
                 }
                 if timed {

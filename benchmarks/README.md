@@ -1,30 +1,48 @@
-# PicoCinema 0.2.0 · PICO Emulator results
+# PicoCinema 0.3.0 · PICO Emulator results
 
-[Overview](../README.md) · [Summary CSV](pico-0.2.0/summary.csv) · [720p trace](pico-0.2.0/720p24/frames.csv) · [1080p trace](pico-0.2.0/1080p30/frames.csv) · [Paused trace](pico-0.2.0/paused/frames.csv)
+[Overview](../README.md) · [Summary CSV](pico-0.3.0/summary.csv) · [720p trace](pico-0.3.0/720p24/frames.csv) · [1080p trace](pico-0.3.0/1080p30/frames.csv) · [Paused trace](pico-0.3.0/paused/frames.csv)
 
-The final debug-signed APK ran on a single ARM64 PICO Emulator with guest 6.3.2, Android API 36, six virtual cores, 60 Hz refresh and two 1920 × 1920 eye views. Each case ran once. The order was 720p, paused, then 1080p. A separate trial found an audio underrun when looping and led to a change in how the player drains the stream. All results below use the rebuilt APK.
+One run per scenario on the ARM64 PICO Emulator, guest 6.3.2, API 36, six CPU cores, 60 Hz, 1920 × 1920 per eye. The order was 720p24 with bundled WebVTT, paused with the transport panel visible, then a standalone 1080p30 MP4 without a caption file. The controller test ran separately.
 
-| Measurement | Paused | 720p24 | 1080p30 |
-|---|---:|---:|---:|
-| OpenXR submissions / s | 59.979 | 60.0 | 60.0 |
-| Movie frame changes / s | 0.0 | 23.874 | 29.825 |
-| Video serials skipped | 0 | 0 | 0 |
-| Median interval (ms) | 16.676 | 16.668 | 16.667 |
-| P95 interval (ms) | 18.166 | 17.141 | 17.668 |
-| P99 interval (ms) | 19.02 | 17.453 | 18.62 |
-| Peak interval (ms) | 32.986 | 18.735 | 25.635 |
-| Intervals above 25 ms | 1 | 0 | 1 |
-| Mean draw call (ms) | 0.052 | 0.067 | 0.103 |
-| Mean wait return to submission (ms) | 0.474 | 0.314 | 0.37 |
-| Mean stereo GPU timing (ms) | 0.767 | 0.758 | 0.763 |
-| App CPU (% of one core) | 9.66 | 16.43 | 19.41 |
-| App PSS (MiB) | 73.52 | 74.23 | 99.29 |
-| Activity launch (ms) | 91 | 112 | 101 |
-| Complete loops logged | 0 | 2 | 2 |
-| PCM frames written in complete loops | 0 | 2304000 | 2304000 |
-| Audio xruns reported in complete loops | 0 | 0 | 0 |
+Across the two playback tests, the app skipped **0 decoded frames** and AAudio reported **0 underruns** at the four completed loop boundaries. A separate test measured **333.7 ms median** and **467.7 ms worst case** from a seek request to the first replacement OpenXR submission across 15 seeks.
 
-**APK** · 14.75 MiB · SHA-256 `3408387db119e0a131eb5cfe8f6a237dec334e042bf06525f6bbb9256b61dcbf`
+| Measurement | 720p · 24 fps | 1080p · 30 fps | Paused |
+|:---|---:|---:|---:|
+| OpenXR submissions per second | 60.00 | 60.00 | 60.00 |
+| P99 interval | 17.45 ms | 17.51 ms | 17.72 ms |
+| Longest interval | 19.67 ms | 22.06 ms | 21.09 ms |
+| Intervals over 25 ms | 0 | 0 | 0 |
+| Mean GPU time for both eyes | 0.781 ms | 0.791 ms | 0.795 ms |
+| App memory (PSS) | 75.29 MiB | 100.41 MiB | 74.53 MiB |
+| Median interval | 16.668 ms | 16.669 ms | 16.672 ms |
+| P95 interval | 17.128 ms | 17.126 ms | 17.348 ms |
+| App CPU (% of one core) | 16.24% | 18.80% | 8.57% |
+| Activity launch | 80 ms | 99 ms | 83 ms |
+| Movie frame changes per second | 23.873 | 29.825 | 0.000 |
+| Skipped decoded frames | 0 | 0 | 0 |
+| Completed loops | 2 | 2 | 0 |
+| PCM frames in completed loops | 2304000 | 2304000 | 0 |
+| Audio underruns in completed loops | 0 | 0 | 0 |
+
+**APK** · 15.62 MiB · SHA-256 `a9e5d8f73c29045f5897834965822a9b965f5c08a04c8c36716e77882b901d3a`
+
+## Interaction test
+
+[Timeline screenshot](pico-0.3.0/controls/transport.png) · [Individual timings](pico-0.3.0/controls/timings.csv) · [App log](pico-0.3.0/controls/session.txt) · [Controller script](../tools/interaction.py)
+
+Selected a local 1080p30 movie with SRT via controller ray. Tested pause, volume down and up, mute and restore, CC off and on, a timeline selection, and relative jumps. Switched back to the bundled film via the keyboard. The two movie opens are excluded from the seek summary.
+
+Nine seeks while paused and six while playing used the same short test file. Timing starts in the app when it dispatches a decoder request and ends after the first OpenXR submission containing that request’s frame. The largest absolute timestamp difference was 27.272 ms. These measurements exclude input delivery and cannot measure display or audio latency. Clip length and keyframe placement affect seek cost.
+
+## Previous version
+
+| Test | 0.2.0 P99 | 0.3.0 P99 | 0.2.0 over 25 ms | 0.3.0 over 25 ms |
+|:---|---:|---:|---:|---:|
+| 720p24 | 17.453 ms | 17.453 ms | 0 | 0 |
+| 1080p30 | 18.62 ms | 17.506 ms | 1 | 0 |
+| paused | 19.02 ms | 17.723 ms | 1 | 0 |
+
+[0.2.0 archive](pico-0.2.0/summary.csv) · The same emulator and source clip were used. Captions and the paused control panel are new workloads. Single runs do not establish a performance trend.
 
 ## Interpretation
 
@@ -37,7 +55,7 @@ The final debug-signed APK ran on a single ARM64 PICO Emulator with guest 6.3.2,
 
 ## Reproduce
 
-Use a dedicated PICO AVD, the installed matching APK, Python 3, ADB, PICO CLI 1.0.0 and FFmpeg with libx264. Run from the project root. The movie loader keeps the prior file as a timestamped backup on the device. The output directory must be new. Leave the theater focused.
+Use a dedicated PICO AVD with the default centered camera, no local startup file and an empty library, the installed matching APK, Python 3, ADB, PICO CLI 1.0.0 and FFmpeg with libx264. Run from the project root. The movie loader keeps the prior file as a timestamped backup on the device. The output directory must be new. The interaction script uses right controller ray positions calibrated for this emulator and leaves the imported sample in the Movies folder. Leave the theater focused.
 
 ```sh
 pico-cli emulator status
@@ -51,7 +69,12 @@ python3 tools/benchmark.py "$serial" paused "$out"
 python3 tools/benchmark.py "$serial" 1080p30 "$out"
 ./tools/load-movie.sh "$serial" --demo
 python3 tools/analyze.py "$out"
+cp build/hd.mp4 "build/Orbit - Full HD.mp4"
+ffmpeg -i assets/orbit.vtt build/Orbit.srt
+./tools/add-movie.sh "$serial" "build/Orbit - Full HD.mp4" build/Orbit.srt
+sleep 1
+python3 tools/interaction.py "$serial" "$out"
 python3 tools/report.py "$out" build/report.html
 ```
 
-For just the report, run `python3 tools/report.py benchmarks/pico-0.2.0 build/report.html` after creating the build directory. Manual capture restarts with T. Watch for CAPTURE_READY in logcat, then use `adb -s emulator-5554 exec-out run-as dev.coldrazer.picocinema cat files/cinema.csv >frames.csv`.
+For just the report, run `python3 tools/report.py benchmarks/pico-0.3.0 build/report.html` after creating the build directory. Manual capture restarts with T. Watch for CAPTURE_READY in logcat, then use `adb -s emulator-5554 exec-out run-as dev.coldrazer.picocinema cat files/cinema.csv >frames.csv`.

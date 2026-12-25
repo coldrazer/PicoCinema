@@ -1,0 +1,242 @@
+--------- beginning of main
+12-24 16:14:29.575 20820 20846 I PicoCinema: picocinema::app: PicoCinema starting
+12-24 16:14:29.633 20820 20846 I PicoCinema: picocinema::app: OpenXR Vulkan1=true Vulkan2=true Android=true
+12-24 16:14:29.655 20820 20846 I PicoCinema: picocinema::app: runtime InstanceProperties { runtime_version: 0.1.0, runtime_name: "Pico XRRuntime()" } system SystemProperties { system_id: SystemId(1), vendor_id: 42, system_name: "swan_oversea", graphics_properties: SystemGraphicsProperties { max_swapchain_image_height: 16384, max_swapchain_image_width: 16384, max_layer_count: 16 }, tracking_properties: SystemTrackingProperties { orientation_tracking: true, position_tracking: true } }
+12-24 16:14:29.655 20820 20846 I PicoCinema: picocinema::gpu: XR graphics requirements Requirements { min_api_version_supported: 1.0.0, max_api_version_supported: 1023.1023.1023 }
+12-24 16:14:29.657 20820 20846 I PicoCinema: picocinema::gpu: GPU "Apple M5 Ultra" Vulkan 1.2 timestamp_bits=64 ns_per_tick=1
+12-24 16:14:29.662 20820 20846 I PicoCinema: picocinema::app: Stereo 1920x1920 per eye R8G8B8A8_SRGB blend=OPAQUE
+12-24 16:14:29.687 20820 20846 I PicoCinema: picocinema::app: Library titles=2
+12-24 16:14:29.688 20820 20846 I PicoCinema: picocinema::platform: Requested Android display priority -4
+12-24 16:14:29.688 20820 20870 I PicoCinema: picocinema::media: LOAD index=0 target=0 cues=5
+12-24 16:14:29.688 20820 20870 I PicoCinema: picocinema::media: Source bundled orbit.mp4
+12-24 16:14:29.688 20820 20846 I PicoCinema: picocinema::app: Session IDLE
+12-24 16:14:29.688 20820 20846 I PicoCinema: picocinema::app: Session READY
+12-24 16:14:29.697 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:29.698 20820 20846 I PicoCinema: picocinema::app: Session SYNCHRONIZED
+12-24 16:14:29.698 20820 20846 I PicoCinema: picocinema::app: Session VISIBLE
+12-24 16:14:29.698 20820 20846 I PicoCinema: picocinema::app: Session FOCUSED
+12-24 16:14:29.708 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:29.710 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:29.710 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:29.760 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1279, 719), width: int32(1280), height: int32(720), max-height: int32(720), max-width: int32(1280), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1280), slice-height: int32(720)}
+12-24 16:14:29.777 20820 20870 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true
+12-24 16:14:29.782 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:29.797 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 16:14:30.124 20820 20846 I PicoCinema: picocinema::panel: UI Toggle movie=0 paused=true browser=false volume=100 cc=true target=None
+12-24 16:14:30.126 20820 20870 I PicoCinema: picocinema::media: Playing false
+12-24 16:14:30.624 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-536.3071, 305.8881])
+12-24 16:14:30.624 20820 20846 I PicoCinema: picocinema::panel: UI Browser movie=0 paused=true browser=true volume=100 cc=true target=None
+12-24 16:14:31.741 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-2.2705052, -132.28253])
+12-24 16:14:31.741 20820 20846 I PicoCinema: picocinema::panel: UI Choose(1) movie=1 paused=false browser=false volume=100 cc=true target=Some(0)
+12-24 16:14:31.749 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=0 cues=5
+12-24 16:14:31.749 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:31.756 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:31.764 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:31.765 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:31.765 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:31.810 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:31.826 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=0 pts=0 active=true
+12-24 16:14:31.830 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:31.837 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 16:14:31.842 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=0 pts=0 elapsed_us=100295 paused=false
+12-24 16:14:32.226 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:32.374 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-201.02147, 306.0655])
+12-24 16:14:32.374 20820 20846 I PicoCinema: picocinema::panel: UI Toggle movie=1 paused=true browser=false volume=100 cc=true target=None
+12-24 16:14:32.377 20820 20870 I PicoCinema: picocinema::media: Playing false
+12-24 16:14:32.991 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([289.58694, 306.32532])
+12-24 16:14:32.991 20820 20846 I PicoCinema: picocinema::panel: UI Volume(-10) movie=1 paused=true browser=false volume=90 cc=true target=None
+12-24 16:14:33.591 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([426.64963, 306.39783])
+12-24 16:14:33.591 20820 20846 I PicoCinema: picocinema::panel: UI Mute movie=1 paused=true browser=false volume=0 cc=true target=None
+12-24 16:14:34.225 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([426.64963, 306.39783])
+12-24 16:14:34.225 20820 20846 I PicoCinema: picocinema::panel: UI Mute movie=1 paused=true browser=false volume=90 cc=true target=None
+12-24 16:14:34.841 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([571.9415, 306.47488])
+12-24 16:14:34.841 20820 20846 I PicoCinema: picocinema::panel: UI Volume(10) movie=1 paused=true browser=false volume=100 cc=true target=None
+12-24 16:14:35.443 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([142.80597, 306.2476])
+12-24 16:14:35.443 20820 20846 I PicoCinema: picocinema::panel: UI Subtitles movie=1 paused=true browser=false volume=100 cc=false target=None
+12-24 16:14:36.072 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([142.80597, 306.2476])
+12-24 16:14:36.072 20820 20846 I PicoCinema: picocinema::panel: UI Subtitles movie=1 paused=true browser=false volume=100 cc=true target=None
+12-24 16:14:36.489 20820 20846 I PicoCinema: picocinema::panel: UI Volume(-10) movie=1 paused=true browser=false volume=90 cc=true target=None
+12-24 16:14:36.990 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-2.2704291, 244.70581])
+12-24 16:14:36.990 20820 20846 I PicoCinema: picocinema::panel: UI Seek(11942762) movie=1 paused=true browser=false volume=90 cc=true target=Some(11942762)
+12-24 16:14:37.002 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=11942762 cues=5
+12-24 16:14:37.002 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:37.014 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:37.026 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:37.027 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:37.074 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:37.331 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=11942762 pts=11966666 active=false
+12-24 16:14:37.340 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=11942762 pts=11966666 elapsed_us=350678 paused=true
+12-24 16:14:38.525 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-373.5958, 305.9742])
+12-24 16:14:38.525 20820 20846 I PicoCinema: picocinema::panel: UI Seek(1966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(1966666)
+12-24 16:14:38.536 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=1966666 cues=5
+12-24 16:14:38.536 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:38.545 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:38.558 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:38.559 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:38.599 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:38.732 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=1966666 pts=1966666 active=false
+12-24 16:14:38.741 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=1966666 pts=1966666 elapsed_us=216024 paused=true
+12-24 16:14:39.241 20820 20846 I PicoCinema: picocinema::controls: Trigger aim=Some([-20.196114, 306.16132])
+12-24 16:14:39.241 20820 20846 I PicoCinema: picocinema::panel: UI Seek(11966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(11966666)
+12-24 16:14:39.252 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=11966666 cues=5
+12-24 16:14:39.252 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:39.261 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:39.272 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:39.274 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:39.318 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:39.561 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=11966666 pts=11966666 active=false
+12-24 16:14:39.575 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=11966666 pts=11966666 elapsed_us=333897 paused=true
+12-24 16:14:39.924 20820 20846 I PicoCinema: picocinema::panel: UI Seek(1966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(1966666)
+12-24 16:14:39.933 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=1966666 cues=5
+12-24 16:14:39.933 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:39.943 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:39.958 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:39.961 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:39.998 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:40.144 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=1966666 pts=1966666 active=false
+12-24 16:14:40.158 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=1966666 pts=1966666 elapsed_us=233817 paused=true
+12-24 16:14:40.508 20820 20846 I PicoCinema: picocinema::panel: UI Seek(11966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(11966666)
+12-24 16:14:40.518 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=11966666 cues=5
+12-24 16:14:40.518 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:40.526 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:40.536 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:40.537 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:40.576 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:40.830 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=11966666 pts=11966666 active=false
+12-24 16:14:40.841 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=11966666 pts=11966666 elapsed_us=333461 paused=true
+12-24 16:14:41.174 20820 20846 I PicoCinema: picocinema::panel: UI Seek(1966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(1966666)
+12-24 16:14:41.184 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=1966666 cues=5
+12-24 16:14:41.184 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:41.193 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:41.204 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:41.205 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:41.243 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:41.382 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=1966666 pts=1966666 active=false
+12-24 16:14:41.391 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=1966666 pts=1966666 elapsed_us=217139 paused=true
+12-24 16:14:41.674 20820 20846 I PicoCinema: picocinema::panel: UI Seek(11966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(11966666)
+12-24 16:14:41.686 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=11966666 cues=5
+12-24 16:14:41.686 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:41.697 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:41.711 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:41.712 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:41.755 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:41.998 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=11966666 pts=11966666 active=false
+12-24 16:14:42.008 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=11966666 pts=11966666 elapsed_us=333674 paused=true
+12-24 16:14:42.358 20820 20846 I PicoCinema: picocinema::panel: UI Seek(1966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(1966666)
+12-24 16:14:42.368 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=1966666 cues=5
+12-24 16:14:42.368 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:42.375 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:42.388 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:42.390 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:42.428 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:42.557 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=1966666 pts=1966666 active=false
+12-24 16:14:42.558 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=1966666 pts=1966666 elapsed_us=200295 paused=true
+12-24 16:14:42.857 20820 20846 I PicoCinema: picocinema::panel: UI Seek(11966666) movie=1 paused=true browser=false volume=90 cc=true target=Some(11966666)
+12-24 16:14:42.867 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=11966666 cues=5
+12-24 16:14:42.867 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:42.875 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:42.885 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:42.887 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:42.932 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:43.181 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=11966666 pts=11966666 active=false
+12-24 16:14:43.191 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=11966666 pts=11966666 elapsed_us=333717 paused=true
+12-24 16:14:43.524 20820 20846 I PicoCinema: picocinema::panel: UI Toggle movie=1 paused=false browser=false volume=90 cc=true target=None
+12-24 16:14:43.530 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:43.535 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:43.543 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=11968000
+12-24 16:14:43.609 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:43.841 20820 20846 I PicoCinema: picocinema::panel: UI Mute movie=1 paused=false browser=false volume=0 cc=true target=None
+12-24 16:14:44.154 20820 20846 I PicoCinema: picocinema::panel: UI Mute movie=1 paused=false browser=false volume=90 cc=true target=None
+12-24 16:14:44.471 20820 20846 I PicoCinema: picocinema::panel: UI Seek(2867062) movie=1 paused=false browser=false volume=90 cc=true target=Some(2867062)
+12-24 16:14:44.478 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=2867062 cues=5
+12-24 16:14:44.478 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:44.488 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:44.504 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:44.507 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:44.507 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:44.549 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:44.748 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=2867062 pts=2866666 active=true
+12-24 16:14:44.752 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:44.755 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=2867062 pts=2866666 elapsed_us=284141 paused=false
+12-24 16:14:44.760 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=2880000
+12-24 16:14:44.899 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:45.054 20820 20846 I PicoCinema: picocinema::panel: UI Seek(13090083) movie=1 paused=false browser=false volume=90 cc=true target=Some(13090083)
+12-24 16:14:45.062 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=13090083 cues=5
+12-24 16:14:45.062 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:45.071 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:45.084 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:45.086 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:45.086 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:45.126 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:45.452 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=13090083 pts=13100000 active=true
+12-24 16:14:45.455 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=13090083 pts=13100000 elapsed_us=400927 paused=false
+12-24 16:14:45.467 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:45.474 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=13098666
+12-24 16:14:45.600 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:45.721 20820 20846 I PicoCinema: picocinema::panel: UI Seek(3255457) movie=1 paused=false browser=false volume=90 cc=true target=Some(3255457)
+12-24 16:14:45.728 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=3255457 cues=5
+12-24 16:14:45.728 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:45.736 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:45.752 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:45.753 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:45.753 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:45.794 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:46.011 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=3255457 pts=3266666 active=true
+12-24 16:14:46.022 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:46.022 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=3255457 pts=3266666 elapsed_us=300860 paused=false
+12-24 16:14:46.030 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=3264000
+12-24 16:14:46.152 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:46.305 20820 20846 I PicoCinema: picocinema::panel: UI Seek(13453062) movie=1 paused=false browser=false volume=90 cc=true target=Some(13453062)
+12-24 16:14:46.313 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=13453062 cues=5
+12-24 16:14:46.313 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:46.321 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:46.335 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:46.336 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:46.336 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:46.376 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:46.735 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=13453062 pts=13466666 active=true
+12-24 16:14:46.738 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=13453062 pts=13466666 elapsed_us=433124 paused=false
+12-24 16:14:46.746 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:46.754 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=13461333
+12-24 16:14:46.875 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:47.055 20820 20846 I PicoCinema: picocinema::panel: UI Seek(3681499) movie=1 paused=false browser=false volume=90 cc=true target=Some(3681499)
+12-24 16:14:47.062 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=3681499 cues=5
+12-24 16:14:47.062 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:47.071 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:47.086 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:47.087 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:47.087 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:47.128 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:47.395 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=3681499 pts=3700000 active=true
+12-24 16:14:47.406 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=3681499 pts=3700000 elapsed_us=351170 paused=false
+12-24 16:14:47.410 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:47.417 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=3690666
+12-24 16:14:47.551 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:47.722 20820 20846 I PicoCinema: picocinema::panel: UI Seek(13906061) movie=1 paused=false browser=false volume=90 cc=true target=Some(13906061)
+12-24 16:14:47.729 20820 20870 I PicoCinema: picocinema::media: LOAD index=1 target=13906061 cues=5
+12-24 16:14:47.729 20820 20870 I PicoCinema: picocinema::media: Source local MP4
+12-24 16:14:47.738 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:47.752 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:47.753 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:47.753 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:47.798 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:48.178 20820 20870 I PicoCinema: picocinema::media: PRESENT index=1 target=13906061 pts=13933333 active=true
+12-24 16:14:48.181 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:48.189 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=1 target=13906061 pts=13933333 elapsed_us=467731 paused=false
+12-24 16:14:48.190 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=13909333
+12-24 16:14:48.336 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1919, 1079), width: int32(1920), height: int32(1080), max-height: int32(1080), max-width: int32(1920), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), android._c2-buffer-pixel-format: int32(35), image-data: data, stride: int32(1920), slice-height: int32(1080)}
+12-24 16:14:48.473 20820 20846 I PicoCinema: picocinema::panel: UI Browser movie=1 paused=false browser=true volume=90 cc=true target=None
+12-24 16:14:48.475 20820 20870 I PicoCinema: picocinema::media: Playing false
+12-24 16:14:48.773 20820 20846 I PicoCinema: picocinema::panel: UI Move(-1) movie=1 paused=false browser=true volume=90 cc=true target=None
+12-24 16:14:49.073 20820 20846 I PicoCinema: picocinema::panel: UI Choose(0) movie=0 paused=false browser=false volume=90 cc=true target=Some(0)
+12-24 16:14:49.081 20820 20870 I PicoCinema: picocinema::media: LOAD index=0 target=0 cues=5
+12-24 16:14:49.081 20820 20870 I PicoCinema: picocinema::media: Source bundled orbit.mp4
+12-24 16:14:49.089 20820 20870 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 16:14:49.099 20820 20870 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 16:14:49.100 20820 20870 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 16:14:49.101 20820 20870 I PicoCinema: picocinema::media: Playing true
+12-24 16:14:49.134 20820 20870 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(71), color-range: int32(2), color-transfer: int32(0), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1279, 719), width: int32(1280), height: int32(720), max-height: int32(720), max-width: int32(1280), mime: string(video/raw), android._dataspace: int32(268500992), color-format: int32(19), image-data: data, stride: int32(1280), slice-height: int32(720)}
+12-24 16:14:49.143 20820 20870 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true
+12-24 16:14:49.148 20820 20870 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 16:14:49.156 20820 20870 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 16:14:49.157 20820 20846 I PicoCinema: picocinema::app: FIRST_SUBMIT index=0 target=0 pts=0 elapsed_us=83241 paused=false
