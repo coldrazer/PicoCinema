@@ -1,4 +1,4 @@
-"""Exercise the Phase 3 panel on a centered PICO Emulator with two known titles."""
+"""Exercise the player panel on a centered PICO Emulator with two known titles."""
 
 import argparse
 import csv
@@ -13,8 +13,12 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument("serial")
 parser.add_argument("output", type=Path)
+parser.add_argument(
+    "--uhd", action="store_true", help="Exercise the local 4K startup clip"
+)
 args = parser.parse_args()
-serial, out = args.serial, args.output / "controls"
+serial = args.serial
+out = args.output / ("controls-4k" if args.uhd else "controls")
 pkg = "dev.coldrazer.picocinema"
 out.mkdir(exist_ok=False, parents=True)
 
@@ -37,6 +41,11 @@ assert (
 assert (
     json.loads((args.output / "720p24/device.json").read_text())["apk_sha256"] == digest
 )
+if args.uhd:
+    device = json.loads((args.output / "2160p24/device.json").read_text())
+    assert device["apk_sha256"] == digest
+    local = f"/sdcard/Android/data/{pkg}/files/movie.mp4"
+    assert adb("shell", "sha256sum", local).split()[0] == device["file_sha256"]
 adb(
     "shell",
     "am",
@@ -113,24 +122,28 @@ def shot(name):
 
 
 wait_for(0, "AAudio rate=48000")
-assert "Library titles=2" in log()
-step("SPACE", "UI Toggle.*paused=true")
-step((0.19, 0.62), "UI Browser.*browser=true")
-shot("library")
-step((0.5, 0.36), "FIRST_SUBMIT index=1")
-assert "LOAD index=1 target=0 cues=5" in log()
-step((0.385, 0.62), "UI Toggle.*paused=true")
-step((0.67, 0.62), "UI Volume.*volume=90")
-step((0.75, 0.62), "UI Mute.*volume=0 ")
-step((0.75, 0.62), "UI Mute.*volume=90")
-step((0.834, 0.62), "UI Volume.*volume=100")
-step((0.585, 0.62), "UI Subtitles.*cc=false")
-step((0.585, 0.62), "UI Subtitles.*cc=true")
+if args.uhd:
+    assert "VIDEO 3840x2160 surface=true" in log()
+    step("SPACE", "UI Toggle.*paused=true")
+else:
+    assert "Library titles=2" in log()
+    step("SPACE", "UI Toggle.*paused=true")
+    step((0.19, 0.69), "UI Browser.*browser=true")
+    shot("library")
+    step((0.5, 0.422), "FIRST_SUBMIT index=1")
+    assert "LOAD index=1 target=0 cues=5" in log()
+    step((0.385, 0.69), "UI Toggle.*paused=true")
+    step((0.67, 0.69), "UI Volume.*volume=90")
+    step((0.75, 0.69), "UI Mute.*volume=0 ")
+    step((0.75, 0.69), "UI Mute.*volume=90")
+    step((0.834, 0.69), "UI Volume.*volume=100")
+    step((0.585, 0.69), "UI Subtitles.*cc=false")
+    step((0.585, 0.69), "UI Subtitles.*cc=true")
 step("DPAD_DOWN", "UI Volume.*volume=90")
-step((0.50, 0.585), "FIRST_SUBMIT .*paused=true")
+step((0.50, 0.646), "FIRST_SUBMIT .*paused=true")
 shot("transport")
-step((0.284, 0.62), "FIRST_SUBMIT .*paused=true")
-step((0.49, 0.62), "FIRST_SUBMIT .*paused=true")
+step((0.284, 0.69), "FIRST_SUBMIT .*paused=true")
+step((0.49, 0.69), "FIRST_SUBMIT .*paused=true")
 for _ in range(3):
     step("DPAD_LEFT", "FIRST_SUBMIT .*paused=true")
     step("DPAD_RIGHT", "FIRST_SUBMIT .*paused=true")
@@ -140,22 +153,30 @@ step("M", "UI Mute.*volume=90")
 for _ in range(3):
     step("DPAD_LEFT", "FIRST_SUBMIT .*paused=false")
     step("DPAD_RIGHT", "FIRST_SUBMIT .*paused=false")
-step("B", "UI Browser.*browser=true")
-step("DPAD_UP", "UI Move")
-step("ENTER", "FIRST_SUBMIT index=0")
+if args.uhd:
+    time.sleep(1)
+    assert "Retrying" not in log()
+else:
+    step("B", "UI Browser.*browser=true")
+    step("DPAD_UP", "UI Move")
+    step("ENTER", "FIRST_SUBMIT index=0")
 assert adb("shell", "pidof", pkg) == pid
 rows = re.findall(
     r"FIRST_SUBMIT index=(\d+) target=(\d+) pts=(\d+) elapsed_us=(\d+) paused=(\w+)",
     log(),
 )
-assert len(rows) == 17
+assert len(rows) == (15 if args.uhd else 17)
+assert log().count("SEEK reuse=true") == 15 and "Retrying" not in log()
 with (out / "timings.csv").open("w") as f:
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["action", "index", "target_us", "video_pts_us", "elapsed_us", "paused"])
     for i, row in enumerate(rows):
-        w.writerow(["open" if i in (0, 16) else "seek", *row])
-seeks = rows[1:-1]
-assert all(int(r[0]) == 1 and abs(int(r[1]) - int(r[2])) <= 33334 for r in seeks)
+        w.writerow(["open" if not args.uhd and i in (0, 16) else "seek", *row])
+seeks = rows if args.uhd else rows[1:-1]
+limit = 41667 if args.uhd else 33334
+assert sum(r[4] == "true" for r in seeks) == 9
+assert all(abs(int(r[1]) - int(r[2])) <= limit for r in seeks)
+assert len({int(r[0]) for r in seeks}) == 1
 values = [int(r[3]) / 1000 for r in seeks]
 print(
     f"{len(values)} seeks, median {statistics.median(values)} ms, max {max(values)} ms"

@@ -4,14 +4,13 @@ import argparse
 import csv
 import hashlib
 import json
-from pathlib import Path
-import re
 import subprocess as sp
 import time
+from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("serial")
-parser.add_argument("case", choices=["1080p30", "720p24", "paused"])
+parser.add_argument("case", choices=["2160p24", "1080p30", "720p24", "paused"])
 parser.add_argument("out", type=Path)
 args = parser.parse_args()
 out = args.out / args.case
@@ -42,7 +41,7 @@ apk = Path("app/build/outputs/apk/debug/app-debug.apk")
 digest = hashlib.sha256(apk.read_bytes()).hexdigest()
 assert shell("pm path " + pkg + " | cut -d: -f2 | xargs sha256sum").split()[0] == digest
 clip = f"/sdcard/Android/data/{pkg}/files/movie.mp4"
-if args.case == "1080p30":
+if args.case in ("1080p30", "2160p24"):
     movie = shell("sha256sum", clip).split()[0]
 else:
     assert shell("if test -f " + clip + "; then echo local; fi") != "local"
@@ -52,18 +51,18 @@ else:
 save(
     "device.json",
     json.dumps(
-        dict(
-            model=shell("getprop ro.product.model"),
-            os=shell("getprop ro.build.display.id"),
-            api=shell("getprop ro.build.version.sdk"),
-            abi=shell("getprop ro.product.cpu.abi"),
-            cores=int(shell("getconf _NPROCESSORS_ONLN")),
-            tick=int(shell("getconf CLK_TCK")),
-            cli=pico("--version").strip(),
-            apk_sha256=digest,
-            apk_bytes=apk.stat().st_size,
-            file_sha256=movie,
-        ),
+        {
+            "model": shell("getprop ro.product.model"),
+            "os": shell("getprop ro.build.display.id"),
+            "api": shell("getprop ro.build.version.sdk"),
+            "abi": shell("getprop ro.product.cpu.abi"),
+            "cores": int(shell("getconf _NPROCESSORS_ONLN")),
+            "tick": int(shell("getconf CLK_TCK")),
+            "cli": pico("--version").strip(),
+            "apk_sha256": digest,
+            "apk_bytes": apk.stat().st_size,
+            "file_sha256": movie,
+        },
         indent=2,
     ),
 )
@@ -95,7 +94,7 @@ def logs():
 
 
 log = logs()
-expected = "Source local" if args.case == "1080p30" else "Source bundled"
+expected = "Source local" if args.case in ("1080p30", "2160p24") else "Source bundled"
 assert all(
     x in log
     for x in (expected, "AAudio rate=48000", "Session FOCUSED", "Decoder video/avc")

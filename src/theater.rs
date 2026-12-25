@@ -82,52 +82,121 @@ impl Room {
             x += advance * scale + tracking;
         }
     }
-    fn seat(&mut self, x: f32, y: f32, z: f32) {
-        // Curved padded back, piping, headrest, cushion and two arms.
-        let point = |i: usize, j: usize| {
-            let t = i as f32 / 12. * 2. - 1.;
-            let f = j as f32 / 5.;
+    // Shared contour from the rear upholstery, over the roll and down the front.
+    fn seat(&mut self, x: f32, y: f32, z: f32, number: &str) {
+        let contour = |u: f32, t: f32, depth: f32| {
+            let a = u * 2. - 1.;
             [
-                x + 0.425 * t,
-                y + 0.21 + f * (0.81 - 0.1 * t.powi(6)),
-                z + 0.15 + 0.09 * f - 0.10 * t * t + 0.027 * (f * std::f32::consts::PI).sin(),
+                x + 0.439 * a * (1. - 0.043 * t.powi(4)),
+                y + 0.23 + t * (0.848 - 0.112 * a.powi(6)),
+                z + 0.135 + 0.115 * t - 0.098 * a * a - 0.048 * a.powi(10) + depth,
             ]
         };
-        for i in 0..12 {
-            for j in 0..5 {
-                let quad = [
-                    point(i, j + 1),
-                    point(i + 1, j + 1),
-                    point(i + 1, j),
-                    point(i, j),
+        let profile = [
+            (0., 0.),
+            (0.68, 0.025),
+            (0.91, 0.021),
+            (0.956, 0.016),
+            (0.985, 0.),
+            (1., -0.032),
+            (1., -0.112),
+            (0.973, -0.145),
+            (0.91, -0.165),
+            (0.69, -0.177),
+            (0.22, -0.162),
+            (0., -0.151),
+        ];
+        for i in 0..16 {
+            let u = i as f32 / 16.;
+            let v = u + 1. / 16.;
+            for (j, pair) in profile.windows(2).enumerate() {
+                let [(a, d), (b, e)] = [pair[0], pair[1]];
+                let q = [
+                    contour(u, a, d),
+                    contour(v, a, d),
+                    contour(v, b, e),
+                    contour(u, b, e),
                 ];
-                let k = 0.47 + 0.34 * (i as f32 * 0.283).sin() + j as f32 * 0.048;
-                let seam = if j == 4 { 0.8 } else { 1. };
-                self.face(quad, shade(VELVET, k * seam), 4.);
+                if j < 5 {
+                    self.rect_uv(q, VELVET, 4., [u, a, v - u, b - a]);
+                } else {
+                    self.rect_uv(q, shade(VELVET, 0.79), 4., [u, a, v - u, b - a]);
+                }
             }
-            let a = point(i, 5);
-            let b = point(i + 1, 5);
-            let rim = |[x, y, z]: Point| [x, y - 0.018, z + 0.012];
-            self.face([a, b, rim(b), rim(a)], shade(VELVET, 1.55), 0.);
         }
+        for u in [0., 1.] {
+            for i in 0..5 {
+                let p = |j: usize| contour(u, profile[j].0, profile[j].1);
+                self.face(
+                    [p(i), p(i + 1), p(10 - i), p(11 - i)],
+                    shade(VELVET, 0.54),
+                    0.,
+                );
+            }
+        }
+        self.flat([x, y + 0.869, z + 0.252], 0.132, 0.054, BRASS, 0.);
+        self.flat([x, y + 0.869, z + 0.253], 0.126, 0.048, INK, 0.);
+        self.label(number, [x, y + 0.871, z + 0.254], 0.031, 0.004, GOLD, 3.);
         self.block(
-            [x, y + 0.75, z + 0.083],
-            [0.78, 0.40, 0.12],
-            shade(VELVET, 0.78),
+            [x, y + 0.39, z - 0.296],
+            [0.81, 0.18, 0.61],
+            shade(VELVET, 0.68),
         );
-        self.block([x, y + 0.39, z - 0.16], [0.81, 0.19, 0.62], VELVET);
-        self.block([x, y + 0.2, z - 0.12], [0.67, 0.38, 0.53], INK);
-        for s in [-1., 1.] {
+        self.block([x, y + 0.19, z - 0.12], [0.67, 0.38, 0.53], INK);
+        for sign in [-1., 1.] {
+            let ax = x + sign * 0.47;
             self.block(
-                [x + s * 0.468, y + 0.43, z - 0.095],
-                [0.109, 0.33, 0.66],
-                shade(WOOD, 0.58),
+                [ax, y + 0.35, z - 0.15],
+                [0.105, 0.45, 0.69],
+                shade(WOOD, 0.47),
             );
             self.block(
-                [x + s * 0.468, y + 0.611, z - 0.095],
-                [0.121, 0.049, 0.68],
-                shade(VELVET, 0.8),
+                [ax, y + 0.576, z - 0.15],
+                [0.109, 0.009, 0.68],
+                shade(BRASS, 0.71),
             );
+            for k in 0..6 {
+                let arc = |j: i32, dz: f32| {
+                    let a = (j as f32 / 6. - 0.5) * std::f32::consts::PI;
+                    [ax + 0.056 * a.sin(), y + 0.58 + 0.064 * a.cos(), z + dz]
+                };
+                self.face(
+                    [
+                        arc(k, -0.5),
+                        arc(k + 1, -0.5),
+                        arc(k + 1, 0.19),
+                        arc(k, 0.19),
+                    ],
+                    shade(WOOD, 0.59 + (k as f32 * 0.63).sin() * 0.55),
+                    0.,
+                );
+            }
+        }
+    }
+    fn stairs(&mut self, x: f32, y: f32, z: f32) {
+        for i in 0..3 {
+            let top = y - 0.565 * i as f32 / 3.;
+            let back = z + 0.81 - i as f32 * 1.63 / 3.;
+            let front = back - 1.63 / 3.;
+            let tread = |a: f32, b: f32| [x + a, top, b];
+            self.face(
+                [
+                    tread(-0.56, front),
+                    tread(0.56, front),
+                    tread(0.56, back),
+                    tread(-0.56, back),
+                ],
+                WOOD,
+                14.,
+            );
+            self.block([x, top - 0.124, back - 0.272], [1.12, 0.24, 0.545], INK);
+            for dx in [-0.43, 0.43] {
+                self.block(
+                    [x + dx, top + 0.002, front + 0.045],
+                    [0.18, 0.008, 0.032],
+                    GOLD,
+                );
+            }
         }
     }
 }
@@ -136,6 +205,15 @@ pub fn auditorium() -> Vec<Vertex> {
     r.block([0., 0., -10.58], [20., 12., 0.24], INK);
     r.block([0., 0., 7.6], [20., 12., 0.2], STONE);
     r.block([0., 5.83, -1.5], [20., 0.2, 19.], INK);
+    for i in 0..7 {
+        let z = -9.93 + i as f32 * 2.77;
+        r.block([0., 5.36, z], [19.6, 0.35, 0.33], shade(WOOD, 0.48));
+        r.block([0., 5.177, z], [19.45, 0.018, 0.3], BRASS);
+        r.block([0., 5.159, z], [19.4, 0.028, 0.24], INK);
+        for sign in [-1., 1.] {
+            r.block([sign * 7.82, 5.39, z + 0.18], [3.48, 0.039, 0.027], GOLD);
+        }
+    }
     for i in -4..=4 {
         let x = i as f32 * 1.98;
         r.block([x, 5.6, -1.5], [1.87, 0.18, 18.], STONE);
@@ -161,16 +239,49 @@ pub fn auditorium() -> Vec<Vertex> {
                 );
             }
             r.block([x - 0.2 * s, 1.85, z], [0.14, 2.56, 0.34], INK);
-            r.block([x - 0.29 * s, 1.85, z], [0.065, 2.18, 0.072], GOLD);
+            for k in [-1., 0., 1.] {
+                r.block(
+                    [x - 0.298 * s, 1.85, z + 0.092 * k],
+                    [0.067, 1.76 - 0.46 * k.abs(), 0.052],
+                    GOLD,
+                );
+            }
+            for edge in [-1., 1.] {
+                r.block(
+                    [x - 0.282 * s, 1.85 + edge * 0.95, z],
+                    [0.15, 0.062, 0.43],
+                    BRASS,
+                );
+            }
             r.block([x - 0.2 * s, 5.05, z], [0.12, 0.027, 1.89], GOLD);
         }
-        for i in 0..18 {
-            let x = s * (6.93 + i as f32 * 0.145);
-            r.block(
-                [x, 0., -10.23],
-                [0.146, 10.6, 0.12 + 0.08 * (i as f32 * 1.9).sin()],
-                shade(VELVET, 0.82 + 0.23 * (i as f32 * 2.1).sin()),
-            );
+        // Gather the curtain at the header. The folds widen towards the stage.
+        let fold = |u: f32, v: f32| {
+            let angle = u * 58. + 0.47 * (u * 19.).sin() + v * (u * 12.).sin();
+            [
+                s * (6.84 + 2.85 * u),
+                5.32 - 9.69 * v,
+                -10.206 + (0.065 + 0.072 * v) * angle.sin(),
+            ]
+        };
+        for i in 0..112 {
+            let u = i as f32 / 112.;
+            let w = 1. / 112.;
+            for j in 0..6 {
+                let v = j as f32 / 6.;
+                let h = 1. / 6.;
+                r.rect_uv(
+                    [
+                        fold(u, v),
+                        fold(u + w, v),
+                        fold(u + w, v + h),
+                        fold(u, v + h),
+                    ],
+                    VELVET,
+                    11.,
+                    [u, v, w, h],
+                );
+            }
         }
         for x in [7.07, 7.19, 8.76, 8.88] {
             r.block([x * s, 0.42, -10.02], [0.048, 8.35, 0.068], BRASS);
@@ -227,36 +338,38 @@ pub fn auditorium() -> Vec<Vertex> {
     for i in -3..=4 {
         let z = i as f32 * 1.63;
         let y = -1.38 + 0.565 * i as f32;
-        r.block([0., y - 0.33, z], [19., 0.66, 1.63], shade(STONE, 0.7));
-        for j in -6..=6 {
-            if i == 0 && j == 0 {
-                continue;
-            }
-            let x = j as f32 * 1.06;
-            r.seat(x, y, z);
-        }
-        for s in [-1., 1.] {
-            for step in 0..3 {
-                r.block(
-                    [
-                        7.68 * s,
-                        y - 0.188 * step as f32,
-                        z - 0.30 - step as f32 * 0.54,
-                    ],
-                    [1.23, 0.24, 0.55],
-                    STONE,
-                );
-                r.block(
-                    [
-                        7.68 * s,
-                        y + 0.125 - 0.188 * step as f32,
-                        z - 0.54 - step as f32 * 0.54,
-                    ],
-                    [1.07, 0.014, 0.035],
-                    GOLD,
-                );
+        for side in [-1., 1.] {
+            r.block(
+                [side * 3.83, y - 0.33, z],
+                [6.55, 0.66, 1.63],
+                shade(STONE, 0.51),
+            );
+            r.block(
+                [side * 8.98, y - 0.33, z],
+                [1.5, 0.66, 1.63],
+                shade(STONE, 0.51),
+            );
+            r.stairs(side * 7.67, y, z);
+            for j in 1..=6 {
+                let x = j as f32 * 1.06;
+                let number = if side < 0. { 7 - j } else { 6 + j };
+                let row = (b'A' + (i + 3) as u8) as char;
+                r.seat(x * side, y, z - 0.008 * x * x, &format!("{row}{number:02}"));
             }
         }
+        r.stairs(0., y, z);
+    }
+    r.stairs(0., -3.64, -6.52);
+    for i in 0..3 {
+        let z = -9.72 + i as f32 * 0.28;
+        r.block([0., -3.78 - 0.107 * i as f32, z], [13.8, 0.47, 0.29], WOOD);
+        r.flat(
+            [0., -3.58 - 0.107 * i as f32, z + 0.149],
+            13.69,
+            0.016,
+            BRASS,
+            0.,
+        );
     }
     r.block([0., -3.97, -8.], [19., 0.25, 5.], INK);
     r.flat([0., 0.43, -9.94], 4.65, 0.96, [0.036, 0.035, 0.06], 5.);

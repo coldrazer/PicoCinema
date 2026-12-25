@@ -32,7 +32,7 @@ pub(super) struct Buffer<'a> {
     pub handle: vk::Buffer,
     alloc: vk::DeviceMemory,
     ptr: *mut u8,
-    size: usize,
+    pub size: usize,
 }
 impl<'a> Buffer<'a> {
     pub fn new(gpu: &'a Gpu, size: usize, usage: vk::BufferUsageFlags) -> Result<Self> {
@@ -251,7 +251,7 @@ impl<'a> Atlas<'a> {
                     .range(128)];
                 let pixels = [vk::DescriptorBufferInfo::default()
                     .buffer(film[i / 2].handle)
-                    .range(super::MAX_BYTES as u64)];
+                    .range(vk::WHOLE_SIZE)];
                 d.update_descriptor_sets(
                     &[
                         vk::WriteDescriptorSet::default()

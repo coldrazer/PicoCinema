@@ -11,6 +11,8 @@ pub struct Sample {
     pub pts: i64,
     pub clock: i64,
     pub paused: bool,
+    pub ahb: bool,
+    pub host_video_bytes: usize,
 }
 const COUNT: usize = 3600;
 #[derive(Default)]
@@ -48,11 +50,11 @@ impl Capture {
                     let export = || -> std::io::Result<()> {
                         let tmp = dir.join("cinema.tmp");
                         let mut out = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-                        writeln!(out,"interval,submit_ms,wait_ms,after_wait_ms,draw_ms,prior_gpu_ms,video_serial,video_pts_us,media_clock_us,paused")?;
+                        writeln!(out,"interval,submit_ms,wait_ms,after_wait_ms,draw_ms,prior_gpu_ms,video_serial,video_pts_us,media_clock_us,paused,ahb,host_video_bytes")?;
                         for (i, r) in rows.iter().enumerate() {
                             writeln!(
                                 out,
-                                "{},{:.6},{:.6},{:.6},{:.6},{},{},{},{},{}",
+                                "{},{:.6},{:.6},{:.6},{:.6},{},{},{},{},{},{},{}",
                                 i + 1,
                                 r.interval,
                                 r.wait,
@@ -62,7 +64,9 @@ impl Capture {
                                 r.serial,
                                 r.pts,
                                 r.clock,
-                                r.paused
+                                r.paused,
+                                r.ahb,
+                                r.host_video_bytes
                             )?;
                         }
                         out.flush()?;

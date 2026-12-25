@@ -13,12 +13,23 @@ fn main() {
         } else {
             "linux-x86_64"
         });
-    for file in ["cinema.vert", "cinema.frag"] {
-        let src = format!("shaders/{file}");
+    for file in ["cinema.vert", "cinema.frag", "surface.frag"] {
+        let surface = file == "surface.frag";
+        let src = format!("shaders/{}", if surface { "cinema.frag" } else { file });
         println!("cargo:rerun-if-changed={src}");
         let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(format!("{file}.spv"));
         assert!(Command::new(tools.join("glslc"))
-            .args(["--target-env=vulkan1.1", "-O", &src, "-o"])
+            .args([
+                "--target-env=vulkan1.1",
+                if surface {
+                    "-DSURFACE=1"
+                } else {
+                    "-DSURFACE=0"
+                },
+                "-O",
+                &src,
+                "-o"
+            ])
             .arg(&out)
             .status()
             .unwrap()

@@ -65,7 +65,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let instance = entry.create_instance(
         &xr::ApplicationInfo {
             application_name: "PicoCinema",
-            application_version: 3,
+            application_version: 4,
             engine_name: "PicoCinema",
             engine_version: 1,
             api_version: xr::Version::new(1, 0, 0),
@@ -152,7 +152,15 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let movies: Arc<[_]> = movies.into();
     info!("Library titles={}", movies.len());
     let mut panel = Panel::new(initial);
-    let player = Player::start(app.clone(), movies.clone(), initial);
+    let copied = app
+        .external_data_path()
+        .is_some_and(|dir| dir.join("force-yuv").is_file());
+    let player = Player::start(
+        app.clone(),
+        movies.clone(),
+        initial,
+        gpu.external.is_some() && !copied,
+    );
     let mut pending = None;
     let mut actions = Vec::with_capacity(8);
     let mut track = Arc::new(crate::library::Captions::default());
@@ -307,6 +315,12 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         swapchain.wait_image(xr::Duration::INFINITE)?;
         let start = Instant::now();
 
+        if let Err(e) = renderer.prepare(&film) {
+            log::warn!("Vulkan import failed: {e:#}. Retrying YUV");
+            player.0.hardware.store(false, Relaxed);
+            player.load(panel.current, panel.now);
+            film = Frame::default();
+        }
         let draw = renderer.draw(index, &eyes, &film, status, &panel.mesh.0);
         let drawn = Instant::now();
         let draw_ms = (drawn - start).as_secs_f64() * 1000.;
@@ -350,6 +364,8 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                     draw: draw_ms,
                     gpu: gpu_ms,
                     serial: film.serial,
+                    ahb: film.picture.is_some(),
+                    host_video_bytes: film.bytes.len(),
                     pts: film.pts,
                     clock,
                     paused,

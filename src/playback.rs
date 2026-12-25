@@ -1,5 +1,5 @@
 use anyhow::{ensure, Result};
-pub const MAX_BYTES: usize = 2048 * 1152 * 3 / 2;
+pub const MAX_BYTES: usize = 4096 * 2304 * 3 / 2;
 #[derive(Default, Debug, Clone, Copy)]
 pub struct Layout {
     pub width: usize,
@@ -13,12 +13,12 @@ pub struct Layout {
 impl Layout {
     pub fn size(self) -> Result<usize> {
         ensure!(
-            self.width > 0
-                && self.height > 0
+            (2..=3840).contains(&self.width)
+                && (2..=2160).contains(&self.height)
                 && self.stride >= self.width
                 && self.rows >= self.height
-                && self.stride <= 2048
-                && self.rows <= 1152
+                && self.stride <= 4096
+                && self.rows <= 2304
                 && (self.stride | self.rows | self.width | self.height) & 1 == 0,
             "unsupported YUV geometry: {self:?}"
         );
@@ -29,6 +29,8 @@ impl Layout {
 }
 #[derive(Default)]
 pub struct Frame {
+    #[cfg(target_os = "android")]
+    pub picture: Option<std::sync::Arc<crate::surface::Picture>>,
     pub bytes: Vec<u8>,
     pub serial: u64,
     pub generation: u64,
@@ -56,6 +58,19 @@ mod tests {
         assert!(l.size().is_err());
         l.width = 3840;
         l.stride = 3840;
+        assert!(l.size().is_err());
+    }
+    #[test]
+    fn uhd_layout() {
+        let mut l = Layout {
+            width: 3840,
+            height: 2160,
+            stride: 4096,
+            rows: 2176,
+            ..Default::default()
+        };
+        assert_eq!(l.size().unwrap(), 4096 * 2176 * 3 / 2);
+        l.width = 4096;
         assert!(l.size().is_err());
     }
     #[test]

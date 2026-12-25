@@ -16,6 +16,8 @@ mod panel;
 mod platform;
 #[cfg(any(target_os = "android", test))]
 mod playback;
+#[cfg(target_os = "android")]
+mod surface;
 #[cfg(any(target_os = "android", test))]
 mod theater;
 #[cfg(any(target_os = "android", test))]

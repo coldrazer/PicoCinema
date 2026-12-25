@@ -1,4 +1,4 @@
-//! The media thread owns the NDK objects. Only an owned YUV frame and counters
+//! The media thread owns the codecs. Ref-counted surface frames or owned YUV bytes
 //! cross into the renderer. No codec buffer pointer outlives releaseOutputBuffer.
 use crate::{
     library::{Captions, Movie},
@@ -34,6 +34,7 @@ pub struct State {
     pub clock: AtomicI64,
     pub duration: AtomicI64,
     pub volume: AtomicU8,
+    pub hardware: AtomicBool,
     pub captions: Mutex<Arc<Captions>>,
     generation: AtomicU64,
     pending: Mutex<Option<Request>>,
@@ -41,9 +42,10 @@ pub struct State {
 }
 pub struct Player(pub Arc<State>, Option<thread::JoinHandle<()>>);
 impl Player {
-    pub fn start(app: AndroidApp, movies: Arc<[Movie]>, initial: usize) -> Self {
+    pub fn start(app: AndroidApp, movies: Arc<[Movie]>, initial: usize, hardware: bool) -> Self {
         let state = Arc::new(State {
             volume: AtomicU8::new(100),
+            hardware: AtomicBool::new(hardware),
             ..Default::default()
         });
         let shared = state.clone();
@@ -70,6 +72,11 @@ impl Player {
                 );
                 shared.failed.store(false, Relaxed);
                 if let Err(e) = play(&app, &shared, movie, request, &mut serial) {
+                    if shared.hardware.swap(false, Relaxed) {
+                        log::warn!("Surface playback failed: {e:#}. Retrying with YUV buffers");
+                        request.target = shared.clock.load(Relaxed);
+                        continue;
+                    }
                     error!("Playback error: {e:#}");
                     shared.failed.store(true, Relaxed);
                 }
@@ -202,6 +209,8 @@ struct Decoder {
     eos: bool,
     output: Option<(usize, AMediaCodecBufferInfo)>,
     format: Format,
+    reader: Option<Arc<crate::surface::Reader>>,
+    size: (usize, usize),
 }
 impl Drop for Decoder {
     fn drop(&mut self) {
@@ -219,7 +228,7 @@ impl Drop for Decoder {
     }
 }
 impl Decoder {
-    fn open(src: &Source, video: bool, target: i64) -> Result<Option<Self>> {
+    fn open(src: &Source, video: bool, target: i64, surface: bool) -> Result<Option<Self>> {
         unsafe {
             let ex = AMediaExtractor_new();
             ensure!(!ex.is_null(), "extractor");
@@ -231,6 +240,8 @@ impl Decoder {
                 eos: false,
                 output: None,
                 format: Format(null_mut()),
+                reader: None,
+                size: (0, 0),
             };
             check(AMediaExtractor_setDataSourceFd(
                 ex,
@@ -271,19 +282,26 @@ impl Decoder {
                     let w = f.int(c"width", 0);
                     let h = f.int(c"height", 0);
                     ensure!(
-                        (2..=1920).contains(&w)
-                            && (2..=1080).contains(&h)
+                        (2..=3840).contains(&w)
+                            && (2..=2160).contains(&h)
                             && w % 2 == 0
                             && h % 2 == 0,
-                        "SDR up to 1920x1080 required"
+                        "SDR up to 3840x2160 required"
                     );
                     ensure!(f.int(c"rotation-degrees", 0) == 0, "rotated movie");
-                    AMediaFormat_setInt32(f.0, c"color-format".as_ptr(), 19);
+                    d.size = (w as usize, h as usize);
+                    if surface {
+                        d.reader = Some(crate::surface::Reader::new(w, h)?);
+                        AMediaFormat_setInt32(f.0, c"allow-frame-drop".as_ptr(), 0);
+                    } else {
+                        AMediaFormat_setInt32(f.0, c"color-format".as_ptr(), 19);
+                    }
+                    info!("VIDEO {w}x{h} surface={surface}");
                 }
                 check(AMediaCodec_configure(
                     d.codec,
                     f.0,
-                    null_mut(),
+                    d.reader.as_ref().map_or(null_mut(), |r| r.window),
                     null_mut(),
                     0,
                 ))
@@ -296,11 +314,11 @@ impl Decoder {
             Ok(None)
         }
     }
-    fn reset(&mut self) -> Result<()> {
+    fn reset(&mut self, target: i64) -> Result<()> {
         unsafe {
             check(AMediaExtractor_seekTo(
                 self.ex,
-                0,
+                target,
                 SeekMode::AMEDIAEXTRACTOR_SEEK_PREVIOUS_SYNC,
             ))?;
             check(AMediaCodec_flush(self.codec))?;
@@ -311,7 +329,7 @@ impl Decoder {
         Ok(())
     }
     // Keep at most one dequeued output, allowing the codec to apply backpressure.
-    fn pump(&mut self) -> Result<bool> {
+    fn pump(&mut self, preroll: bool) -> Result<bool> {
         unsafe {
             if self.eos {
                 return Ok(false);
@@ -353,7 +371,11 @@ impl Decoder {
                 presentationTimeUs: 0,
                 flags: 0,
             };
-            let i = AMediaCodec_dequeueOutputBuffer(self.codec, &mut info, 0);
+            let i = AMediaCodec_dequeueOutputBuffer(
+                self.codec,
+                &mut info,
+                if preroll { 300 } else { 0 },
+            );
             match i {
                 -1 | -3 => return Ok(false),
                 -2 => {
@@ -521,20 +543,22 @@ fn play(
     app: &AndroidApp,
     state: &State,
     movie: &Movie,
-    request: Request,
+    mut request: Request,
     sequence: &mut u64,
 ) -> Result<()> {
     let src = source(app, movie)?;
     let mut target = request.target;
-    let mut video = Decoder::open(&src, true, target)?.context("no video")?;
+    let mut video =
+        Decoder::open(&src, true, target, state.hardware.load(Relaxed))?.context("no video")?;
     let mut duration = 0i64;
     unsafe {
         AMediaFormat_getInt64(video.format.0, c"durationUs".as_ptr(), &mut duration);
     }
     state.duration.store(duration.max(0), Relaxed);
-    let mut audio = Decoder::open(&src, false, target)?;
+    let mut audio = Decoder::open(&src, false, target, false)?;
     info!("Duration {duration} us");
     let mut sound: Option<Sound> = None;
+    let mut pending_audio = false;
     let mut serial = *sequence;
     let mut loops = 0;
     let mut active = false;
@@ -546,7 +570,31 @@ fn play(
     let mut last_pts = 0;
     let mut period = 41667;
     let mut reusable = Vec::new();
-    while !state.stop.load(Relaxed) && state.generation.load(Relaxed) == request.generation {
+    while !state.stop.load(Relaxed) {
+        if state.generation.load(Relaxed) != request.generation {
+            // Reuse the configured video pipeline. Flush only after the codec
+            // has emitted its first frame so the codec-specific data is retained.
+            let mut pending = state.pending.lock().unwrap();
+            if serial == base
+                || pending.is_none_or(|r| r.index != request.index)
+                || video.reader.is_some() != state.hardware.load(Relaxed)
+            {
+                break;
+            }
+            request = pending.take().unwrap();
+            drop(pending);
+            target = request.target;
+            sound = None;
+            video.reset(target)?;
+            // Seek audio only after publishing the preview. A paused scrub
+            // can issue many targets without needing to restart AAC at all.
+            pending_audio = audio.is_some();
+            base = serial;
+            last_pts = 0;
+            now = target;
+            last = Instant::now();
+            info!("SEEK reuse=true target={target}");
+        }
         let playing = state.playing.load(Relaxed);
         if playing != active {
             if let Some(a) = sound.as_ref().filter(|a| !a.draining) {
@@ -567,13 +615,18 @@ fn play(
             thread::sleep(Duration::from_millis(8));
             continue;
         }
+        if pending_audio && serial != base {
+            drop(audio.take());
+            audio = Decoder::open(&src, false, target, false)?;
+            pending_audio = false;
+            last = Instant::now();
+        }
         let delta = last.elapsed().as_micros() as i64;
         last = Instant::now();
         // Do not start the audio clock while the first video frame is still decoding.
-        let ready = video.pump()?;
+        let ready = video.pump(serial == base)?;
         if serial == base && !ready {
             ensure!(!video.eos, "no video frame decoded");
-            thread::sleep(Duration::from_millis(2));
             continue;
         }
         // An extractor seeks to a keyframe. Decode the intervening GOP on
@@ -589,9 +642,9 @@ fn play(
         if serial == base && target > 0 {
             now = now.max(video.pts());
         }
-        if let Some(a) = audio.as_mut().filter(|_| active) {
+        if let Some(a) = audio.as_mut().filter(|_| active && !pending_audio) {
             for _ in 0..4 {
-                if !a.pump()? {
+                if !a.pump(false)? {
                     break;
                 }
                 if sound.is_none() {
@@ -641,27 +694,54 @@ fn play(
             } else {
                 now = now.max(s.clock());
             }
-        } else if active && audio.as_ref().is_none_or(|a| a.eos) {
+        } else if active && !pending_audio && audio.as_ref().is_none_or(|a| a.eos) {
             now += delta;
         }
         state.clock.store(now, Relaxed);
         if ready && (serial == base || video.pts() <= now + 1500) {
-            let l = video.format.layout()?;
-            let size = l.size()?;
-            let data = video.bytes()?;
-            ensure!(
-                data.len() >= size,
-                "short YUV {} expected {size} {l:?}",
-                data.len()
-            );
-            reusable.clear();
-            reusable.extend_from_slice(&data[..size]);
             let pts = video.pts();
+            let (l, picture) = if let Some(reader) = &video.reader {
+                let (i, b) = video.output.take().context("no surface frame")?;
+                video.eos = b.flags & 4 != 0;
+                unsafe {
+                    check(AMediaCodec_releaseOutputBuffer(video.codec, i, true))?;
+                }
+                let image = reader.acquire()?;
+                let (width, height) = video.size;
+                (
+                    Layout {
+                        width,
+                        height,
+                        stride: width,
+                        rows: height,
+                        hd: match video.format.int(c"color-standard", 0) {
+                            1 => true,
+                            2 | 4 => false,
+                            _ => height >= 720,
+                        },
+                        full: video.format.int(c"color-range", 2) == 1,
+                        semi: false,
+                    },
+                    Some(image),
+                )
+            } else {
+                let l = video.format.layout()?;
+                let size = l.size()?;
+                let data = video.bytes()?;
+                ensure!(
+                    data.len() >= size,
+                    "short YUV {} expected {size} {l:?}",
+                    data.len()
+                );
+                reusable.clear();
+                reusable.extend_from_slice(&data[..size]);
+                video.release()?;
+                (l, None)
+            };
             if serial != base && pts > last_pts {
                 period = pts - last_pts;
             }
             last_pts = pts;
-            video.release()?;
             serial += 1;
             *sequence = serial;
             if serial == base + 1 {
@@ -671,7 +751,12 @@ fn play(
                 );
             }
             let mut next = state.next.lock().unwrap();
-            std::mem::swap(&mut reusable, &mut next.bytes);
+            next.picture = picture;
+            if next.picture.is_none() {
+                std::mem::swap(&mut reusable, &mut next.bytes);
+            } else {
+                next.bytes.clear();
+            }
             next.layout = l;
             next.pts = pts;
             next.serial = serial;
@@ -682,12 +767,13 @@ fn play(
             let (written, xruns) = sound.as_ref().map_or((0, 0), |s| {
                 (s.written, unsafe { AAudioStream_getXRunCount(s.stream) })
             });
-            info!("MEDIA loop={loops} serial={serial} pts={last_pts} clock={now} written={written} xruns={xruns}");
+            info!("MEDIA loop={loops} serial={serial} pts={last_pts} clock={now} written={written} xruns={xruns} surface={}",video.reader.is_some());
         }
         let audio_end = sound
             .as_ref()
             .map_or(0, |s| s.first_pts + s.written * 1_000_000 / s.rate);
         if video.eos
+            && !pending_audio
             && audio.as_ref().is_none_or(|a| a.eos)
             && now >= (last_pts + period).max(audio_end)
         {
@@ -707,9 +793,9 @@ fn play(
             // Reopen AAC so the decoder sees the original priming samples.
             if audio.is_some() {
                 drop(audio.take());
-                audio = Decoder::open(&src, false, 0)?;
+                audio = Decoder::open(&src, false, 0, false)?;
             }
-            video.reset()?;
+            video.reset(0)?;
             target = 0;
             last_pts = 0;
             now = 0;

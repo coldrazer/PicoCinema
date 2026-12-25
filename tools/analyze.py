@@ -66,6 +66,20 @@ def analyze(folder):
     assert len(epochs) == len(loops)
     assert all(int(samples) == 24 * 48000 for samples, _ in epochs)
     width, height = (1920, 1080) if folder.name == "1080p30" else (1280, 720)
+    video_path = {}
+    if folder.name == "2160p24":
+        width, height = 3840, 2160
+    if "ahb" in rows[0]:
+        assert (
+            "Retrying" not in session
+            and f"VIDEO {width}x{height} surface=true" in session
+        )
+        assert "AHB [" in session
+        assert all(r["ahb"] == "true" and int(r["host_video_bytes"]) == 0 for r in rows)
+        video_path = {
+            "ahb_intervals": len(rows),
+            "max_host_video_bytes": max(map(int, values("host_video_bytes"))),
+        }
     assert f"width: int32({width}), height: int32({height})" in session
     assert "AAudio rate=48000 channels=2" in session
     # Skip the clock discontinuity on the film's loop boundary for the
@@ -100,12 +114,15 @@ def analyze(folder):
         startup_ms=int(re.search(r"TotalTime: (\d+)", load("launch.txt"))[1]),
         cli_app_fps_samples=sum(e["appFps"] is not None for e in cli["rawData"]),
         cli_verdict=cli["diagnosis"]["result"],
+        **video_path,
     )
 
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     cases = [root / x for x in ("paused", "720p24", "1080p30")]
+    if (root / "2160p24").is_dir():
+        cases.append(root / "2160p24")
     assert (
         len({json.loads((c / "device.json").read_text())["apk_sha256"] for c in cases})
         == 1

@@ -5,6 +5,10 @@ use ash::{vk, vk::Handle};
 use log::info;
 use openxr as xr;
 use std::io::Cursor;
+#[path = "import.rs"]
+mod import;
+use ash::android::external_memory_android_hardware_buffer as ahb;
+use import::{Properties, Surface};
 
 struct Instance {
     _entry: ash::Entry,
@@ -22,6 +26,7 @@ pub struct Gpu {
     instance: Instance,
     phys: vk::PhysicalDevice,
     device: ash::Device,
+    pub external: Option<ahb::Device>,
     family: u32,
     queue: vk::Queue,
     stamp_bits: u32,
@@ -88,7 +93,25 @@ impl Gpu {
             let queues = [vk::DeviceQueueCreateInfo::default()
                 .queue_family_index(family)
                 .queue_priorities(&[1.])];
-            let ci = vk::DeviceCreateInfo::default().queue_create_infos(&queues);
+            let extensions = instance.vk.enumerate_device_extension_properties(phys)?;
+            let names = [ahb::NAME, ash::ext::queue_family_foreign::NAME];
+            let mut ycbcr = vk::PhysicalDeviceSamplerYcbcrConversionFeatures::default();
+            instance.vk.get_physical_device_features2(
+                phys,
+                &mut vk::PhysicalDeviceFeatures2::default().push_next(&mut ycbcr),
+            );
+            let enabled = ycbcr.sampler_ycbcr_conversion == vk::TRUE
+                && names.iter().all(|n| {
+                    extensions
+                        .iter()
+                        .any(|e| e.extension_name_as_c_str().ok() == Some(*n))
+                });
+            info!("Hardware buffer import available={enabled}");
+            let ptrs = names.map(|n| n.as_ptr());
+            let mut ci = vk::DeviceCreateInfo::default().queue_create_infos(&queues);
+            if enabled {
+                ci = ci.enabled_extension_names(&ptrs).push_next(&mut ycbcr);
+            }
             let raw = x
                 .create_vulkan_device(
                     system,
@@ -100,6 +123,7 @@ impl Gpu {
             let device = ash::Device::load(instance.vk.fp_v1_0(), vk::Device::from_raw(raw as _));
             let queue = device.get_device_queue(family, 0);
             Ok(Self {
+                external: enabled.then(|| ahb::Device::new(&instance.vk, &device)),
                 instance,
                 phys,
                 device,
@@ -124,10 +148,7 @@ impl Gpu {
 
 #[path = "resources.rs"]
 mod resources;
-use crate::{
-    playback::{Frame, MAX_BYTES},
-    theater::Vertex,
-};
+use crate::{playback::Frame, theater::Vertex};
 use resources::{Atlas, Buffer, Image};
 
 fn bytes(vertices: &[Vertex]) -> &[u8] {
@@ -147,6 +168,7 @@ pub struct Renderer<'a> {
     atlas: Atlas<'a>,
     depth: Image<'a>,
     overlays: Vec<Buffer<'a>>,
+    surface: Option<Surface<'a>>,
     models: Buffer<'a>,
     vertices: u32,
     film: Vec<Buffer<'a>>,
@@ -204,7 +226,7 @@ impl<'a> Renderer<'a> {
         let vertices = crate::theater::auditorium();
         let film: Vec<_> = images
             .iter()
-            .map(|_| Buffer::new(gpu, MAX_BYTES, vk::BufferUsageFlags::STORAGE_BUFFER))
+            .map(|_| Buffer::new(gpu, 4, vk::BufferUsageFlags::STORAGE_BUFFER))
             .collect::<Result<_>>()?;
         let mut models = Buffer::new(
             gpu,
@@ -237,6 +259,7 @@ impl<'a> Renderer<'a> {
                     )
                 })
                 .collect::<Result<_>>()?,
+            surface: None,
             models,
             vertices: vertices.len() as u32,
             atlas: Atlas::new(gpu, &frames, &film)?,
@@ -317,7 +340,9 @@ impl<'a> Renderer<'a> {
                     .dependencies(&deps),
                 None,
             )?;
-            r.create_pipeline()?;
+            let (layout, pipe) = r.create_pipeline(None)?;
+            r.layout = layout;
+            r.pipelines.push(pipe);
             r.pool = d.create_command_pool(
                 &vk::CommandPoolCreateInfo::default()
                     .queue_family_index(gpu.family)
@@ -375,11 +400,51 @@ impl<'a> Renderer<'a> {
         Ok(r)
     }
 
-    unsafe fn create_pipeline(&mut self) -> Result<()> {
+    pub fn prepare(&mut self, movie: &Frame) -> Result<()> {
+        let Some(picture) = movie.picture.as_ref() else {
+            return Ok(());
+        };
+        let color = [movie.layout.hd, movie.layout.full];
+        if self
+            .surface
+            .as_mut()
+            .is_some_and(|s| s.color == color && s.cached(picture))
+        {
+            return Ok(());
+        }
+        unsafe {
+            let props = Properties::get(self.gpu, picture)?;
+            if self
+                .surface
+                .as_ref()
+                .is_none_or(|s| s.color != color || !s.compatible(&props))
+            {
+                let mut surface = Surface::new(self.gpu, self.commands.len(), &props, color)?;
+                (surface.pipeline_layout, surface.pipeline) =
+                    self.create_pipeline(Some(surface.layout))?;
+                if self.surface.is_some() {
+                    self.gpu.device.device_wait_idle()?;
+                }
+                self.surface = Some(surface);
+                self.recorded.fill(false);
+            }
+            self.surface.as_mut().unwrap().import(picture, &props)?;
+        }
+        Ok(())
+    }
+    unsafe fn create_pipeline(
+        &mut self,
+        external: Option<vk::DescriptorSetLayout>,
+    ) -> Result<(vk::PipelineLayout, vk::Pipeline)> {
         let d = &self.gpu.device;
+        let start = self.shaders.len();
         for bytes in [
             include_bytes!(concat!(env!("OUT_DIR"), "/cinema.vert.spv")).as_slice(),
-            include_bytes!(concat!(env!("OUT_DIR"), "/cinema.frag.spv")).as_slice(),
+            if external.is_some() {
+                include_bytes!(concat!(env!("OUT_DIR"), "/surface.frag.spv")).as_slice()
+            } else {
+                include_bytes!(concat!(env!("OUT_DIR"), "/cinema.frag.spv")).as_slice()
+            },
         ] {
             let words = ash::util::read_spv(&mut Cursor::new(bytes))?;
             self.shaders.push(
@@ -388,7 +453,7 @@ impl<'a> Renderer<'a> {
         }
         let stages = [vk::ShaderStageFlags::VERTEX, vk::ShaderStageFlags::FRAGMENT]
             .into_iter()
-            .zip(&self.shaders)
+            .zip(&self.shaders[start..])
             .map(|(stage, &shader)| {
                 vk::PipelineShaderStageCreateInfo::default()
                     .stage(stage)
@@ -396,8 +461,10 @@ impl<'a> Renderer<'a> {
                     .name(c"main")
             })
             .collect::<Vec<_>>();
-        self.layout = d.create_pipeline_layout(
-            &vk::PipelineLayoutCreateInfo::default().set_layouts(&[self.atlas.layout]),
+        let mut layouts = vec![self.atlas.layout];
+        layouts.extend(external);
+        let layout = d.create_pipeline_layout(
+            &vk::PipelineLayoutCreateInfo::default().set_layouts(&layouts),
             None,
         )?;
         let bindings = [vk::VertexInputBindingDescription::default()
@@ -457,14 +524,16 @@ impl<'a> Renderer<'a> {
                 .multisample_state(&samples)
                 .depth_stencil_state(&depth)
                 .color_blend_state(&blend)
-                .layout(self.layout)
+                .layout(layout)
                 .render_pass(self.pass);
-            self.pipelines.push(
-                d.create_graphics_pipelines(vk::PipelineCache::null(), &[ci], None)
-                    .map_err(|(_, e)| e)?[0],
-            );
+            match d.create_graphics_pipelines(vk::PipelineCache::null(), &[ci], None) {
+                Ok(p) => Ok((layout, p[0])),
+                Err((_, e)) => {
+                    d.destroy_pipeline_layout(layout, None);
+                    Err(e.into())
+                }
+            }
         }
-        Ok(())
     }
 
     // Retire the preceding submission in the slack after xrEndFrame. Never
@@ -531,6 +600,22 @@ impl<'a> Renderer<'a> {
             self.collect(index, true)?;
         }
         let gpu_ms = self.completed[index].take();
+        let mut layout = self.layout;
+        let mut pipeline = self.pipelines[0];
+        let mut extent = [1, 1];
+        let mut texture = None;
+        let mut set = None;
+        if let Some(s) = &mut self.surface {
+            s.leases[index] = None;
+            if let Some(picture) = movie.picture.as_ref() {
+                extent = unsafe { s.bind(index, picture) };
+                layout = s.pipeline_layout;
+                pipeline = s.pipeline;
+                texture = s.current.clone();
+                set = Some(s.sets[index]);
+                self.recorded[index] = false;
+            }
+        }
         unsafe {
             // DrawIndirect keeps the recorded eye passes reusable as the UI changes.
             // The first 16 bytes are VkDrawIndirectCommand, then vertex data.
@@ -540,12 +625,37 @@ impl<'a> Renderer<'a> {
             ui.write(std::slice::from_raw_parts(args.as_ptr().cast(), 16))?;
             let frame = &mut self.frames[index];
             if self.uploaded[index] != Some(movie.serial) && !movie.bytes.is_empty() {
+                // Grow the fallback storage only after this slot's fence has signalled.
+                if self.film[index].size < movie.bytes.len() {
+                    let buffer = Buffer::new(
+                        self.gpu,
+                        movie.bytes.len().next_multiple_of(4),
+                        vk::BufferUsageFlags::STORAGE_BUFFER,
+                    )?;
+                    let info = [vk::DescriptorBufferInfo::default()
+                        .buffer(buffer.handle)
+                        .range(vk::WHOLE_SIZE)];
+                    for eye in 0..2 {
+                        d.update_descriptor_sets(
+                            &[vk::WriteDescriptorSet::default()
+                                .dst_set(self.atlas.sets[2 * index + eye])
+                                .dst_binding(2)
+                                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                                .buffer_info(&info)],
+                            &[],
+                        );
+                    }
+                    self.recorded[index] = false;
+                    self.film[index] = buffer;
+                }
                 self.film[index].write(&movie.bytes)?;
                 self.uploaded[index] = Some(movie.serial);
             }
             ensure!(eyes.len() == 2, "Stereo views required");
             for (eye, view) in eyes.iter().enumerate() {
-                let data = crate::view::constants(view, movie, status, self.encode);
+                let mut data = crate::view::constants(view, movie, status, self.encode);
+                data[28] = data[20] / extent[0] as f32;
+                data[29] = data[21] / extent[1] as f32;
                 frame.write_at(
                     eye * EYE_STRIDE,
                     std::slice::from_raw_parts(data.as_ptr().cast(), std::mem::size_of_val(&data)),
@@ -561,6 +671,9 @@ impl<'a> Renderer<'a> {
                         self.timestamps,
                         q,
                     );
+                }
+                if let Some(t) = &texture {
+                    t.transfer(cmd, true);
                 }
                 for eye in 0..2 {
                     let clear = [
@@ -586,17 +699,23 @@ impl<'a> Renderer<'a> {
                     d.cmd_bind_descriptor_sets(
                         cmd,
                         bind,
-                        self.layout,
+                        layout,
                         0,
                         &[self.atlas.sets[2 * index + eye]],
                         &[],
                     );
-                    d.cmd_bind_pipeline(cmd, bind, self.pipelines[0]);
+                    if let Some(s) = set {
+                        d.cmd_bind_descriptor_sets(cmd, bind, layout, 1, &[s], &[]);
+                    }
+                    d.cmd_bind_pipeline(cmd, bind, pipeline);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[self.models.handle], &[0]);
                     d.cmd_draw(cmd, self.vertices, 1, 0, 0);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[ui.handle], &[16]);
                     d.cmd_draw_indirect(cmd, ui.handle, 0, 1, 16);
                     d.cmd_end_render_pass(cmd);
+                }
+                if let Some(t) = &texture {
+                    t.transfer(cmd, false);
                 }
                 if timed {
                     d.cmd_write_timestamp(
@@ -607,7 +726,7 @@ impl<'a> Renderer<'a> {
                     );
                 }
                 d.end_command_buffer(cmd)?;
-                self.recorded[index] = true;
+                self.recorded[index] = texture.is_none();
             }
             d.queue_submit(
                 self.gpu.queue,
