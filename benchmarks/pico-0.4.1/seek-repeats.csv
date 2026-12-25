@@ -1,0 +1,4 @@
+run,trials,median_ms,peak_ms,timestamp_error_ms,paused_median_ms,playing_median_ms
+controls-4k,15,333.434,1067.388,39.167,333.434,350.0485
+controls-4k-2,15,333.99,1168.712,39.459,333.99,400.2465
+controls-4k-3,15,283.127,934.025,36.813,333.915,249.76749999999998

@@ -25,7 +25,8 @@ def analyze(folder):
 
     with (folder / "frames.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert [int(r["interval"]) for r in rows] == list(range(1, 3601))
+    count = 7200 if "pace_ms" in rows[0] else 3600
+    assert [int(r["interval"]) for r in rows] == list(range(1, count + 1))
     paused = folder.name == "paused"
     assert all((r["paused"] == "true") == paused for r in rows)
 
@@ -48,13 +49,13 @@ def analyze(folder):
     stages = values("prior_gpu_ms")
     assert stages and min(stages) > 0
     session = load("session.txt")
-    assert "CAPTURE_READY n=3600" in session and "Playback error" not in session
+    assert f"CAPTURE_READY n={count}" in session and "Playback error" not in session
     dev = json.loads(load("device.json"))
     t0, a, pid = snapshot(folder / "start.txt")
     t1, b, pid2 = snapshot(folder / "end.txt")
     assert (
         pid == pid2
-        and 58 < t1 - t0 < 65
+        and -2 < t1 - t0 - count / 60 < 5
         and f"MEMINFO in pid {pid}" in load("memory.txt")
     )
     cli = json.loads(load("pico.json"))
@@ -62,7 +63,9 @@ def analyze(folder):
     epochs = re.findall(r"AUDIO_END written=(\d+) xruns=(\d+)", session)
     loops = re.findall(r"LOOP count=\d+ frames=(\d+)", session)
     frames = 720 if folder.name == "1080p30" else 576
-    assert paused or (len(loops) >= 2 and all(int(x) == frames for x in loops))
+    assert paused or (
+        len(loops) >= count // 1800 and all(int(x) == frames for x in loops)
+    )
     assert len(epochs) == len(loops)
     assert all(int(samples) == 24 * 48000 for samples, _ in epochs)
     width, height = (1920, 1080) if folder.name == "1080p30" else (1280, 720)
@@ -80,6 +83,20 @@ def analyze(folder):
             "ahb_intervals": len(rows),
             "max_host_video_bytes": max(map(int, values("host_video_bytes"))),
         }
+    if "pace_ms" in rows[0]:
+        video_path.update(
+            recordings=sum(r["recorded"] == "true" for r in rows),
+            pace_mean_ms=round(statistics.mean(values("pace_ms")), 3),
+            pace_p99_ms=round(pct(values("pace_ms"), 99), 3),
+            draw_p99_ms=round(pct(values("draw_ms"), 99), 3),
+            busy_p99_ms=round(
+                pct(
+                    [a - b for a, b in zip(values("after_wait_ms"), values("pace_ms"))],
+                    99,
+                ),
+                3,
+            ),
+        )
     assert f"width: int32({width}), height: int32({height})" in session
     assert "AAudio rate=48000 channels=2" in session
     # Skip the clock discontinuity on the film's loop boundary for the

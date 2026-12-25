@@ -6,6 +6,11 @@ use anyhow::{ensure, Context, Result};
 use ash::vk;
 use std::{rc::Rc, sync::Arc};
 
+// One descriptor and command recording for each (XR image, imported image)
+// pair. Weak keys prevent stale recordings from keeping decoder buffers alive.
+// The PICO emulator cycles through 22 distinct buffers at 4K. Leave room
+// for decoder variation while bounding retained imports on movie changes.
+pub const SLOTS: usize = 32;
 const FOREIGN: u32 = vk::QUEUE_FAMILY_FOREIGN_EXT;
 const READ: vk::ImageLayout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
 fn range() -> vk::ImageSubresourceRange {
@@ -20,7 +25,7 @@ pub struct Texture<'a> {
     image: vk::Image,
     view: vk::ImageView,
     memory: vk::DeviceMemory,
-    extent: [u32; 2],
+    pub(super) extent: [u32; 2],
 }
 impl Drop for Texture<'_> {
     fn drop(&mut self) {
@@ -78,7 +83,8 @@ pub struct Surface<'a> {
     sampler: vk::Sampler,
     pub layout: vk::DescriptorSetLayout,
     pool: vk::DescriptorPool,
-    pub sets: Vec<vk::DescriptorSet>,
+    sets: Vec<vk::DescriptorSet>,
+    bound: Vec<std::rc::Weak<Texture<'a>>>,
     pub pipeline: vk::Pipeline,
     pub pipeline_layout: vk::PipelineLayout,
     format: vk::Format,
@@ -177,6 +183,7 @@ impl<'a> Surface<'a> {
             layout: vk::DescriptorSetLayout::null(),
             pool: vk::DescriptorPool::null(),
             sets: Vec::new(),
+            bound: (0..count * SLOTS).map(|_| std::rc::Weak::new()).collect(),
             pipeline: vk::Pipeline::null(),
             pipeline_layout: vk::PipelineLayout::null(),
             format: f.format,
@@ -253,6 +260,7 @@ impl<'a> Surface<'a> {
             &vk::DescriptorSetLayoutCreateInfo::default().bindings(&[binding]),
             None,
         )?;
+        let count = count * SLOTS;
         let size = vk::DescriptorPoolSize {
             ty,
             descriptor_count: count as u32 * 3,
@@ -334,7 +342,7 @@ impl<'a> Surface<'a> {
         // Imported VkDeviceMemory counts as a reference to the AHB. Limit
         // stale allocations when switching between differently sized titles.
         self.textures.retain(|old| old.extent == t.extent);
-        if self.textures.len() >= 12 {
+        if self.textures.len() >= SLOTS {
             self.textures.remove(0);
         }
         let texture = Rc::new(t);
@@ -342,20 +350,32 @@ impl<'a> Surface<'a> {
         self.textures.push(texture);
         Ok(())
     }
-    pub unsafe fn bind(&mut self, i: usize, p: &Arc<Picture>) -> [u32; 2] {
+    pub unsafe fn bind(&mut self, i: usize, p: &Arc<Picture>) -> (usize, vk::DescriptorSet, bool) {
         let t = self.current.as_ref().unwrap().clone();
+        self.leases[i] = Some((t.clone(), p.clone()));
+        let start = i * SLOTS;
+        let slots = &mut self.bound[start..start + SLOTS];
+        let key = Rc::downgrade(&t);
+        if let Some(slot) = slots.iter().position(|old| old.ptr_eq(&key)) {
+            return (start + slot, self.sets[start + slot], false);
+        }
+        // All commands using this swapchain image have retired at its fence.
+        let slot = slots
+            .iter()
+            .position(|old| old.strong_count() == 0)
+            .unwrap_or(0);
+        slots[slot] = key;
+        let set = self.sets[start + slot];
         let image = [vk::DescriptorImageInfo::default()
             .image_view(t.view)
             .image_layout(READ)];
         self.gpu.device.update_descriptor_sets(
             &[vk::WriteDescriptorSet::default()
-                .dst_set(self.sets[i])
+                .dst_set(set)
                 .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                 .image_info(&image)],
             &[],
         );
-        let extent = t.extent;
-        self.leases[i] = Some((t, p.clone()));
-        extent
+        (start + slot, set, true)
     }
 }

@@ -65,7 +65,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let instance = entry.create_instance(
         &xr::ApplicationInfo {
             application_name: "PicoCinema",
-            application_version: 4,
+            application_version: 5,
             engine_name: "PicoCinema",
             engine_version: 1,
             api_version: xr::Version::new(1, 0, 0),
@@ -167,6 +167,8 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let mut film = Frame::default();
     let mut capture = crate::capture::Capture::default();
     crate::platform::display_priority(app);
+    let mut pacer = crate::pacing::Pacer::default();
+    let mut busy = Duration::ZERO;
     let mut resumed = true;
     loop {
         let mut destroyed = false;
@@ -259,6 +261,17 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         let before_wait = Instant::now();
         let state = waiter.wait()?;
         let after_wait = Instant::now();
+        if state.should_render && can_play {
+            let period =
+                Duration::from_nanos(state.predicted_display_period.as_nanos().max(0) as u64);
+            let deadline = pacer.deadline(after_wait, period, busy);
+            if let Some(delay) = deadline.checked_duration_since(Instant::now()) {
+                std::thread::sleep(delay);
+            }
+        } else {
+            pacer = Default::default();
+        }
+        let paced = Instant::now();
         stream.begin()?;
         let time = state.predicted_display_time;
         if !state.should_render {
@@ -342,6 +355,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
             .views(&views);
         stream.end(time, blend, &[&layer])?;
         let end = Instant::now();
+        busy = (end - paced).max(Duration::from_secs_f64(gpu_ms.unwrap_or(0.) * 0.001));
         if let Some((start, generation, target)) = pending {
             if film.generation == generation {
                 info!(
@@ -363,6 +377,8 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                     after: (end - after_wait).as_secs_f64() * 1000.,
                     draw: draw_ms,
                     gpu: gpu_ms,
+                    pacing: (paced - after_wait).as_secs_f64() * 1e3,
+                    recorded: renderer.last_recorded,
                     serial: film.serial,
                     ahb: film.picture.is_some(),
                     host_video_bytes: film.bytes.len(),

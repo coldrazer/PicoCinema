@@ -16,9 +16,25 @@ parser.add_argument("output", type=Path)
 parser.add_argument(
     "--uhd", action="store_true", help="Exercise the local 4K startup clip"
 )
+parser.add_argument(
+    "--trial",
+    type=int,
+    default=1,
+    help="Repeat number for independent launches of the 4K trial",
+)
+parser.add_argument(
+    "--apk",
+    type=Path,
+    default=Path("app/build/outputs/apk/debug/app-debug.apk"),
+    help="Verify against a specific installed build",
+)
 args = parser.parse_args()
+if args.trial < 1 or (args.trial != 1 and not args.uhd):
+    parser.error("Use a positive trial number with --uhd")
 serial = args.serial
 out = args.output / ("controls-4k" if args.uhd else "controls")
+if args.trial > 1:
+    out = out.with_name(f"controls-4k-{args.trial}")
 pkg = "dev.coldrazer.picocinema"
 out.mkdir(exist_ok=False, parents=True)
 
@@ -33,7 +49,7 @@ def pico(*cmd):
 
 assert adb("shell", "getprop ro.boot.qemu") == "1"
 assert adb("shell", "pm path com.pico.xr.openxr_runtime").startswith("package:")
-apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+apk = args.apk
 digest = hashlib.sha256(apk.read_bytes()).hexdigest()
 assert (
     adb("shell", f"pm path {pkg} | cut -d: -f2 | xargs sha256sum").split()[0] == digest
@@ -141,7 +157,10 @@ else:
     step((0.585, 0.69), "UI Subtitles.*cc=true")
 step("DPAD_DOWN", "UI Volume.*volume=90")
 step((0.50, 0.646), "FIRST_SUBMIT .*paused=true")
-shot("transport")
+if args.trial == 1:
+    shot("transport")
+else:
+    time.sleep(1)
 step((0.284, 0.69), "FIRST_SUBMIT .*paused=true")
 step((0.49, 0.69), "FIRST_SUBMIT .*paused=true")
 for _ in range(3):

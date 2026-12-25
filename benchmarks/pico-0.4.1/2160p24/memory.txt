@@ -1,0 +1,58 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 1949160 Realtime: 1949160
+
+** MEMINFO in pid 18928 [dev.coldrazer.picocinema] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap     5336     5240        0    19156     9272    59004    52614     2076
+  Dalvik Heap      299       80        0      604     7960     3952     1976     1976
+ Dalvik Other     3451       60        0     1092     7516                           
+        Stack      480      480        0      600      488                           
+       Ashmem     1360        0        0        0     3684                           
+    Other dev       61        0       60        0      440                           
+     .so mmap     3126      112      272      360    58652                           
+    .jar mmap     3069        0       80        0    48528                           
+    .apk mmap     4219       16     1140      536    13408                           
+    .dex mmap       71        0        0        0      964                           
+    .oat mmap       53        0        0        0     1928                           
+    .art mmap      641      208        0     6936    15452                           
+   Other mmap     1747        4        0        0     4356                           
+      Unknown      742      456       36     1802    10272                           
+        TOTAL    55741     6656     1588    31086   182920    62956    54590     4052
+ 
+** GPUMEM mapped include Gfx dev, Pss/Rss Total = others items(exclude Gfx dev) + GPUMEM mapped **
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      288                          23412
+         Native Heap:     5240                           9272
+                Code:     1620                         130232
+               Stack:      480                            488
+            Graphics:        0                              0
+       Private Other:      616
+              System:    47497
+             Unknown:                                   19516
+ 
+           TOTAL PSS:    55741            TOTAL RSS:   182920       TOTAL SWAP PSS:    31086
+ 
+** GPUMEM mapped include Gfx dev, Graphics = EGL mtrack + GL mtrack + GPUMEM mapped **
+ 
+ Objects
+               Views:        5         ViewRootImpl:        1
+         AppContexts:        6           Activities:        1
+              Assets:        9        AssetManagers:        0
+       Local Binders:       19        Proxy Binders:       90
+       Parcel memory:       13         Parcel count:       54
+    Death Recipients:        3             WebViews:        0
+ 
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+    Other (malloced):      300                             27
+ Other (nonmalloced):       85                             63
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0

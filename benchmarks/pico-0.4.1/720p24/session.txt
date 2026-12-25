@@ -1,0 +1,84 @@
+--------- beginning of main
+12-24 18:19:34.605 15489 15504 I PicoCinema: picocinema::app: PicoCinema starting
+12-24 18:19:34.653 15489 15504 I PicoCinema: picocinema::app: OpenXR Vulkan1=true Vulkan2=true Android=true
+12-24 18:19:34.681 15489 15504 I PicoCinema: picocinema::app: runtime InstanceProperties { runtime_version: 0.1.0, runtime_name: "Pico XRRuntime()" } system SystemProperties { system_id: SystemId(1), vendor_id: 42, system_name: "swan_oversea", graphics_properties: SystemGraphicsProperties { max_swapchain_image_height: 16384, max_swapchain_image_width: 16384, max_layer_count: 16 }, tracking_properties: SystemTrackingProperties { orientation_tracking: true, position_tracking: true } }
+12-24 18:19:34.681 15489 15504 I PicoCinema: picocinema::gpu: XR graphics requirements Requirements { min_api_version_supported: 1.0.0, max_api_version_supported: 1023.1023.1023 }
+12-24 18:19:34.682 15489 15504 I PicoCinema: picocinema::gpu: GPU "Apple M5 Ultra" Vulkan 1.2 timestamp_bits=64 ns_per_tick=1
+12-24 18:19:34.682 15489 15504 I PicoCinema: picocinema::gpu: Hardware buffer import available=true
+12-24 18:19:34.686 15489 15504 I PicoCinema: picocinema::app: Stereo 1920x1920 per eye R8G8B8A8_SRGB blend=OPAQUE
+12-24 18:19:34.713 15489 15504 I PicoCinema: picocinema::app: Library titles=2
+12-24 18:19:34.714 15489 15504 I PicoCinema: picocinema::platform: Requested Android display priority -4
+12-24 18:19:34.714 15489 15522 I PicoCinema: picocinema::media: LOAD index=0 target=0 cues=5
+12-24 18:19:34.714 15489 15504 I PicoCinema: picocinema::app: Session IDLE
+12-24 18:19:34.714 15489 15504 I PicoCinema: picocinema::app: Session READY
+12-24 18:19:34.714 15489 15522 I PicoCinema: picocinema::media: Source bundled orbit.mp4
+12-24 18:19:34.718 15489 15504 I PicoCinema: picocinema::app: Session SYNCHRONIZED
+12-24 18:19:34.718 15489 15504 I PicoCinema: picocinema::app: Session VISIBLE
+12-24 18:19:34.723 15489 15522 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-24 18:19:34.723 15489 15522 I PicoCinema: picocinema::media: VIDEO 1280x720 surface=true
+12-24 18:19:34.738 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:19:34.739 15489 15522 I PicoCinema: picocinema::media: Duration 24000000 us
+12-24 18:19:34.772 15489 15522 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(1), color-range: int32(2), color-transfer: int32(3), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1279, 719), width: int32(1280), height: int32(720), max-height: int32(720), max-width: int32(1280), mime: string(video/raw), android._dataspace: int32(260), color-format: int32(2130708361), android._c2-buffer-pixel-format: int32(35)}
+12-24 18:19:34.773 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=false disposable=0
+12-24 18:19:34.778 15489 15504 I PicoCinema: picocinema::gpu::import: AHB [1280, 720] UNDEFINED external=842093913 model=YCBCR_709 range=ITU_NARROW features=SAMPLED_IMAGE | COLOR_ATTACHMENT | TRANSFER_SRC | TRANSFER_DST | MIDPOINT_CHROMA_SAMPLES
+12-24 18:19:35.077 15489 15504 I PicoCinema: picocinema::app: Session FOCUSED
+12-24 18:19:35.083 15489 15522 I PicoCinema: picocinema::media: Playing true
+12-24 18:19:35.093 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:19:35.104 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:19:38.759 15489 15504 I PicoCinema: picocinema::app: Capture reset
+12-24 18:19:39.741 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=0 serial=110 pts=4541666 clock=4559666 written=225798 xruns=0 surface=true
+12-24 18:19:44.742 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=0 serial=230 pts=9541666 clock=9560250 written=466566 xruns=0 surface=true
+12-24 18:19:49.744 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=0 serial=350 pts=14541666 clock=14562312 written=706182 xruns=0 surface=true
+12-24 18:19:54.746 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=0 serial=470 pts=19541666 clock=19564562 written=946950 xruns=0 surface=true
+12-24 18:19:59.183 15489 15522 I PicoCinema: picocinema::media: AUDIO_END written=1152000 xruns=0
+12-24 18:19:59.183 15489 15522 I PicoCinema: picocinema::media: LOOP count=1 frames=576 clock=24001751 last_pts=23958333
+12-24 18:19:59.197 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:19:59.245 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-24 18:19:59.250 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:19:59.257 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:19:59.747 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=1 serial=586 pts=375000 clock=397437 written=26502 xruns=0 surface=true
+12-24 18:20:04.748 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=1 serial=706 pts=5375000 clock=5398708 written=266118 xruns=0 surface=true
+12-24 18:20:09.749 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=1 serial=826 pts=10375000 clock=10398875 written=506886 xruns=0 surface=true
+12-24 18:20:14.750 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=1 serial=946 pts=15375000 clock=15400583 written=746502 xruns=0 surface=true
+12-24 18:20:19.751 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=1 serial=1066 pts=20375000 clock=20401520 written=987270 xruns=0 surface=true
+12-24 18:20:23.351 15489 15522 I PicoCinema: picocinema::media: AUDIO_END written=1152000 xruns=0
+12-24 18:20:23.351 15489 15522 I PicoCinema: picocinema::media: LOOP count=2 frames=576 clock=24001751 last_pts=23958333
+12-24 18:20:23.361 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:20:23.399 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-24 18:20:23.403 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:20:23.411 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:20:24.752 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=2 serial=1183 pts=1250000 clock=1258770 written=67974 xruns=0 surface=true
+12-24 18:20:29.753 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=2 serial=1303 pts=6250000 clock=6259083 written=307590 xruns=0 surface=true
+12-24 18:20:34.755 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=2 serial=1423 pts=11250000 clock=11261479 written=548358 xruns=0 surface=true
+12-24 18:20:39.756 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=2 serial=1543 pts=16250000 clock=16262229 written=787974 xruns=0 surface=true
+12-24 18:20:44.756 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=2 serial=1663 pts=21250000 clock=21262583 written=1027590 xruns=0 surface=true
+12-24 18:20:47.495 15489 15522 I PicoCinema: picocinema::media: AUDIO_END written=1152000 xruns=0
+12-24 18:20:47.495 15489 15522 I PicoCinema: picocinema::media: LOOP count=3 frames=576 clock=24001644 last_pts=23958333
+12-24 18:20:47.505 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:20:47.552 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-24 18:20:47.557 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:20:47.565 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:20:49.758 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=3 serial=1779 pts=2083333 clock=2120166 written=109446 xruns=0 surface=true
+12-24 18:20:54.759 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=3 serial=1899 pts=7083333 clock=7121250 written=349062 xruns=0 surface=true
+12-24 18:20:59.762 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=3 serial=2020 pts=12125000 clock=12123916 written=589830 xruns=0 surface=true
+12-24 18:21:04.763 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=3 serial=2140 pts=17125000 clock=17125250 written=829446 xruns=0 surface=true
+12-24 18:21:09.765 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=3 serial=2260 pts=22125000 clock=22127166 written=1069062 xruns=0 surface=true
+12-24 18:21:11.638 15489 15522 I PicoCinema: picocinema::media: AUDIO_END written=1152000 xruns=0
+12-24 18:21:11.638 15489 15522 I PicoCinema: picocinema::media: LOOP count=4 frames=576 clock=24000487 last_pts=23958333
+12-24 18:21:11.649 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:21:11.695 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-24 18:21:11.699 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:21:11.711 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:21:14.766 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=4 serial=2376 pts=2958333 clock=2960666 written=149766 xruns=0 surface=true
+12-24 18:21:19.767 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=4 serial=2496 pts=7958333 clock=7961395 written=389382 xruns=0 surface=true
+12-24 18:21:24.770 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=4 serial=2616 pts=12958333 clock=12964041 written=630150 xruns=0 surface=true
+12-24 18:21:29.770 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=4 serial=2736 pts=17958333 clock=17964104 written=869766 xruns=0 surface=true
+12-24 18:21:34.771 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=4 serial=2856 pts=22958333 clock=22965750 written=1109382 xruns=0 surface=true
+12-24 18:21:35.808 15489 15522 I PicoCinema: picocinema::media: AUDIO_END written=1152000 xruns=0
+12-24 18:21:35.808 15489 15522 I PicoCinema: picocinema::media: LOOP count=5 frames=576 clock=24002014 last_pts=23958333
+12-24 18:21:35.817 15489 15522 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-24 18:21:35.860 15489 15522 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-24 18:21:35.865 15489 15522 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-24 18:21:35.872 15489 15522 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-24 18:21:39.772 15489 15522 I PicoCinema: picocinema::media: MEDIA loop=5 serial=2972 pts=3791666 clock=3822375 written=191238 xruns=0 surface=true
+12-24 18:21:41.782 15489 16484 I PicoCinema: picocinema::capture: CAPTURE_READY n=7200

@@ -206,6 +206,8 @@ struct Decoder {
     codec: *mut AMediaCodec,
     started: bool,
     eos_in: bool,
+    avc: bool,
+    skipped: usize,
     eos: bool,
     output: Option<(usize, AMediaCodecBufferInfo)>,
     format: Format,
@@ -237,6 +239,8 @@ impl Decoder {
                 codec: null_mut(),
                 started: false,
                 eos_in: false,
+                avc: false,
+                skipped: 0,
                 eos: false,
                 output: None,
                 format: Format(null_mut()),
@@ -279,6 +283,7 @@ impl Decoder {
                     AMediaCodec_releaseName(d.codec, name);
                 }
                 if video {
+                    d.avc = kind == "video/avc";
                     let w = f.int(c"width", 0);
                     let h = f.int(c"height", 0);
                     ensure!(
@@ -323,13 +328,14 @@ impl Decoder {
             ))?;
             check(AMediaCodec_flush(self.codec))?;
         }
+        self.skipped = 0;
         self.eos = false;
         self.eos_in = false;
         self.output = None;
         Ok(())
     }
     // Keep at most one dequeued output, allowing the codec to apply backpressure.
-    fn pump(&mut self, preroll: bool) -> Result<bool> {
+    fn pump(&mut self, preroll: Option<i64>) -> Result<bool> {
         unsafe {
             if self.eos {
                 return Ok(false);
@@ -349,10 +355,29 @@ impl Decoder {
                 let mut cap = 0;
                 let dst = AMediaCodec_getInputBuffer(self.codec, idx as usize, &mut cap);
                 ensure!(!dst.is_null(), "input buffer missing");
-                let pts = AMediaExtractor_getSampleTime(self.ex);
-                let n = AMediaExtractor_readSampleData(self.ex, dst, cap);
+                // Refill the same input buffer while skipping disposable
+                // pictures. Keep the target even if decode order differs from PTS.
+                let (pts, n) = loop {
+                    let pts = AMediaExtractor_getSampleTime(self.ex);
+                    let n = AMediaExtractor_readSampleData(self.ex, dst, cap);
+                    ensure!(n <= cap as isize, "access unit too large");
+                    if n <= 0
+                        || !self.avc
+                        || !preroll.is_some_and(|t| {
+                            t > 0
+                                && crate::playback::discard_preroll(
+                                    std::slice::from_raw_parts(dst, n as usize),
+                                    pts,
+                                    t,
+                                )
+                        })
+                    {
+                        break (pts, n);
+                    }
+                    self.skipped += 1;
+                    AMediaExtractor_advance(self.ex);
+                };
                 self.eos_in = n < 0;
-                ensure!(n <= cap as isize, "access unit too large");
                 check(AMediaCodec_queueInputBuffer(
                     self.codec,
                     idx as usize,
@@ -374,7 +399,7 @@ impl Decoder {
             let i = AMediaCodec_dequeueOutputBuffer(
                 self.codec,
                 &mut info,
-                if preroll { 300 } else { 0 },
+                if preroll.is_some() { 300 } else { 0 },
             );
             match i {
                 -1 | -3 => return Ok(false),
@@ -624,7 +649,7 @@ fn play(
         let delta = last.elapsed().as_micros() as i64;
         last = Instant::now();
         // Do not start the audio clock while the first video frame is still decoding.
-        let ready = video.pump(serial == base)?;
+        let ready = video.pump((serial == base).then_some(target))?;
         if serial == base && !ready {
             ensure!(!video.eos, "no video frame decoded");
             continue;
@@ -644,7 +669,7 @@ fn play(
         }
         if let Some(a) = audio.as_mut().filter(|_| active && !pending_audio) {
             for _ in 0..4 {
-                if !a.pump(false)? {
+                if !a.pump(None)? {
                     break;
                 }
                 if sound.is_none() {
@@ -746,8 +771,8 @@ fn play(
             *sequence = serial;
             if serial == base + 1 {
                 info!(
-                    "PRESENT index={} target={target} pts={pts} active={active}",
-                    request.index
+                    "PRESENT index={} target={target} pts={pts} active={active} disposable={}",
+                    request.index, video.skipped
                 );
             }
             let mut next = state.next.lock().unwrap();

@@ -1,4 +1,4 @@
-//! Export on a separate thread after 60 seconds at 60 Hz.
+//! Export on a separate thread after two minutes at 60 Hz.
 use android_activity::AndroidApp;
 use std::{io::Write, time::Instant};
 pub struct Sample {
@@ -11,10 +11,12 @@ pub struct Sample {
     pub pts: i64,
     pub clock: i64,
     pub paused: bool,
+    pub pacing: f64,
+    pub recorded: bool,
     pub ahb: bool,
     pub host_video_bytes: usize,
 }
-const COUNT: usize = 3600;
+const COUNT: usize = 7200;
 #[derive(Default)]
 pub struct Capture {
     last: Option<Instant>,
@@ -50,11 +52,11 @@ impl Capture {
                     let export = || -> std::io::Result<()> {
                         let tmp = dir.join("cinema.tmp");
                         let mut out = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-                        writeln!(out,"interval,submit_ms,wait_ms,after_wait_ms,draw_ms,prior_gpu_ms,video_serial,video_pts_us,media_clock_us,paused,ahb,host_video_bytes")?;
+                        writeln!(out,"interval,submit_ms,wait_ms,after_wait_ms,draw_ms,prior_gpu_ms,video_serial,video_pts_us,media_clock_us,paused,ahb,host_video_bytes,pace_ms,recorded")?;
                         for (i, r) in rows.iter().enumerate() {
                             writeln!(
                                 out,
-                                "{},{:.6},{:.6},{:.6},{:.6},{},{},{},{},{},{},{}",
+                                "{},{:.6},{:.6},{:.6},{:.6},{},{},{},{},{},{},{},{:.6},{}",
                                 i + 1,
                                 r.interval,
                                 r.wait,
@@ -66,7 +68,9 @@ impl Capture {
                                 r.clock,
                                 r.paused,
                                 r.ahb,
-                                r.host_video_bytes
+                                r.host_video_bytes,
+                                r.pacing,
+                                r.recorded
                             )?;
                         }
                         out.flush()?;

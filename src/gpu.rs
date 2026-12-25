@@ -183,6 +183,7 @@ pub struct Renderer<'a> {
     previous: Option<usize>,
     completed: Vec<Option<f64>>,
     recorded: Vec<bool>,
+    pub last_recorded: bool,
     frames: Vec<Buffer<'a>>,
     uploaded: Vec<Option<u64>>,
     encode: bool,
@@ -276,6 +277,7 @@ impl<'a> Renderer<'a> {
             pending: vec![false; images.len()],
             previous: None,
             completed: vec![None; images.len()],
+            last_recorded: false,
             recorded: vec![false; images.len()],
             uploaded: vec![None; images.len()],
             encode: matches!(
@@ -352,7 +354,7 @@ impl<'a> Renderer<'a> {
             r.commands = d.allocate_command_buffers(
                 &vk::CommandBufferAllocateInfo::default()
                     .command_pool(r.pool)
-                    .command_buffer_count(images.len() as u32)
+                    .command_buffer_count((images.len() * (1 + import::SLOTS)) as u32)
                     .level(vk::CommandBufferLevel::PRIMARY),
             )?;
             ensure!(!r.commands.is_empty(), "Empty swapchain");
@@ -419,7 +421,7 @@ impl<'a> Renderer<'a> {
                 .as_ref()
                 .is_none_or(|s| s.color != color || !s.compatible(&props))
             {
-                let mut surface = Surface::new(self.gpu, self.commands.len(), &props, color)?;
+                let mut surface = Surface::new(self.gpu, self.fences.len(), &props, color)?;
                 (surface.pipeline_layout, surface.pipeline) =
                     self.create_pipeline(Some(surface.layout))?;
                 if self.surface.is_some() {
@@ -592,7 +594,8 @@ impl<'a> Renderer<'a> {
         overlay: &[Vertex],
     ) -> Result<Option<f64>> {
         let d = &self.gpu.device;
-        let cmd = self.commands[index];
+        let mut cmd = self.commands[index];
+        let mut record = !self.recorded[index];
         let fence = self.fences[index];
         let q = (index * 2) as u32;
         let timed = self.timestamps != vk::QueryPool::null();
@@ -608,12 +611,14 @@ impl<'a> Renderer<'a> {
         if let Some(s) = &mut self.surface {
             s.leases[index] = None;
             if let Some(picture) = movie.picture.as_ref() {
-                extent = unsafe { s.bind(index, picture) };
+                let (slot, descriptor, changed) = unsafe { s.bind(index, picture) };
+                extent = s.current.as_ref().unwrap().extent;
+                cmd = self.commands[self.fences.len() + slot];
+                record = changed;
                 layout = s.pipeline_layout;
                 pipeline = s.pipeline;
                 texture = s.current.clone();
-                set = Some(s.sets[index]);
-                self.recorded[index] = false;
+                set = Some(descriptor);
             }
         }
         unsafe {
@@ -645,7 +650,7 @@ impl<'a> Renderer<'a> {
                             &[],
                         );
                     }
-                    self.recorded[index] = false;
+                    record = true;
                     self.film[index] = buffer;
                 }
                 self.film[index].write(&movie.bytes)?;
@@ -661,7 +666,8 @@ impl<'a> Renderer<'a> {
                     std::slice::from_raw_parts(data.as_ptr().cast(), std::mem::size_of_val(&data)),
                 )?;
             }
-            if !self.recorded[index] {
+            self.last_recorded = record;
+            if record {
                 d.begin_command_buffer(cmd, &vk::CommandBufferBeginInfo::default())?;
                 if timed {
                     d.cmd_reset_query_pool(cmd, self.timestamps, q, 2);
@@ -726,7 +732,9 @@ impl<'a> Renderer<'a> {
                     );
                 }
                 d.end_command_buffer(cmd)?;
-                self.recorded[index] = texture.is_none();
+                if texture.is_none() {
+                    self.recorded[index] = true;
+                }
             }
             d.queue_submit(
                 self.gpu.queue,

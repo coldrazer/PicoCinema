@@ -100,3 +100,41 @@ fn volume_is_bounded() {
         assert_eq!(out, want)
     }
 }
+
+// ITU-T H.264 §7.4.1: nal_ref_idc == 0 identifies non-reference slices.
+// Only accept Annex B samples made entirely of ordinary, disposable slices.
+// Keep metadata, parameter sets, unknown framing and reference pictures intact.
+pub fn discard_preroll(mut data: &[u8], pts: i64, target: i64) -> bool {
+    if pts < 0 || pts >= target.saturating_sub(1500) {
+        return false;
+    }
+    loop {
+        let Some(body) = data
+            .strip_prefix(&[0, 0, 0, 1])
+            .or_else(|| data.strip_prefix(&[0, 0, 1]))
+        else {
+            return false;
+        };
+        if body.first() != Some(&1) || body.len() < 2 {
+            return false;
+        }
+        match body.windows(3).position(|w| w == [0, 0, 1]) {
+            None => return true,
+            Some(n) if n >= 2 => data = &body[n..],
+            _ => return false,
+        }
+    }
+}
+#[test]
+fn preroll_keeps_dependencies_and_target() {
+    let sample = [0, 0, 0, 1, 1, 128, 0, 0, 1, 1, 128];
+    assert!(discard_preroll(&sample, 1000, 10000));
+    assert!(!discard_preroll(&sample, 9500, 10000));
+    for head in [0x41, 0x65, 0x67, 0x06, 0x81] {
+        let mut mixed = sample;
+        mixed[9] = head;
+        assert!(!discard_preroll(&mixed, 1000, 10000));
+    }
+    assert!(!discard_preroll(&[1, 2, 3], 1000, 10000));
+    assert!(!discard_preroll(&[0, 0, 1, 1], 1000, 10000));
+}

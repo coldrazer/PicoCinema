@@ -1,4 +1,4 @@
-"""Run a single one-minute PICO Emulator test. Requires an installed matching APK."""
+"""Run a single two-minute PICO Emulator test. Requires an installed matching APK."""
 
 import argparse
 import csv
@@ -122,7 +122,7 @@ pico(
     "--package",
     pkg,
     "--duration",
-    "60",
+    "120",
     "--save",
     "-o",
     str((out / "pico.json").resolve()),
@@ -139,7 +139,7 @@ save("memory.txt", shell("dumpsys meminfo " + pid))
 save("frames.csv", adb("exec-out", "run-as", pkg, "cat", "files/cinema.csv"))
 with (out / "frames.csv").open() as f:
     rows = list(csv.DictReader(f))
-assert len(rows) == 3600 and all(
+assert len(rows) == 7200 and all(
     (r["paused"] == "true") == (args.case == "paused") for r in rows
 )
 assert shell("pidof", pkg) == pid

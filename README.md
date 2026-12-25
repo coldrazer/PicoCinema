@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.4.0/PicoCinema-0.4.0-debug.apk">Download APK</a></strong>
+  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk">Download APK</a></strong>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/#preview">Watch preview</a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/benchmarks.html">Benchmarks</a>
@@ -16,32 +16,33 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.4.0">v0.4.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 15.80 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
+  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.4.1">v0.4.1</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 15.80 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
 </p>
 
 ## Inside the theater
 
 Take a seat ten meters from a 13.4-meter screen. Light from the film spills across the velvet seats and gathered curtains. Brass sconces and aisle lights lead down to the stage. The room stays fixed as you look around, with a separate view for each eye.
 
-[![The new auditorium playing Orbit in the PICO Emulator](benchmarks/pico-0.4.0/720p24/theater.png)](https://coldrazer.github.io/PicoCinema/benchmarks.html)
+[![The new auditorium playing Orbit in the PICO Emulator](benchmarks/pico-0.4.1/720p24/theater.png)](https://coldrazer.github.io/PicoCinema/benchmarks.html)
 
 *PICO Emulator capture · [Compare the two auditoriums](https://coldrazer.github.io/PicoCinema/benchmarks.html) · [Watch the controls in action](https://coldrazer.github.io/PicoCinema/#preview)*
 
-### Phase 4
+### New in 0.4.1
 
 - **4K playback** supports local 3840 × 2160 H.264 movies with AAC audio. Playback stays on the device and works offline.
 - **Zero-copy video textures** let Vulkan sample the decoder’s Android hardware buffers directly. The app avoids copying decoded pixels through CPU memory. Driver and emulator internals are outside this guarantee.
-- **Faster seeking** keeps the video decoder open, decodes from the previous keyframe and defers audio setup until after the preview frame is ready.
+- **Smoother frame pacing** reuses Vulkan commands and descriptors for returning decoder buffers. The renderer filters early wakeups before locating the views.
+- **Faster seeking** skips disposable H.264 pictures before the target when the player can identify them safely.
 
 ## Quick start
 
-Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.0/PicoCinema-0.4.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.0/PicoCinema-0.4.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
+Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
 
 From the download folder, run these commands with Android Platform Tools installed. Replace `emulator-5554` with the serial shown by `adb devices`.
 
 ```sh
 adb devices
-adb -s emulator-5554 install -r PicoCinema-0.4.0-debug.apk
+adb -s emulator-5554 install -r PicoCinema-0.4.1-debug.apk
 ```
 
 Open **PicoCinema** from the launcher. The included short *Orbit* starts automatically on a fresh install. The controls appear for five seconds and stay open when paused. Pull the trigger over the picture to pause and show them again.
@@ -71,9 +72,9 @@ Aim either controller at the panel and pull the trigger to select. The gold dot 
 | Volume | **−** or **+** changes app volume by 10%. Select the percentage to mute or restore. | ↓ ↑ and **M** |
 | Reveal controls | Trigger while hidden also pauses playback | **H** while playing |
 
-[![The timeline and subtitles in the PICO Emulator](benchmarks/pico-0.4.0/controls/playback.png)](https://coldrazer.github.io/PicoCinema/#preview)
+[![The timeline and subtitles in the PICO Emulator](benchmarks/pico-0.4.1/controls/playback.png)](https://coldrazer.github.io/PicoCinema/#preview)
 
-[Movie browser](benchmarks/pico-0.4.0/controls/library.png) · [Paused timeline](benchmarks/pico-0.4.0/controls/transport.png)
+[Movie browser](benchmarks/pico-0.4.1/controls/library.png) · [Paused timeline](benchmarks/pico-0.4.1/controls/transport.png)
 
 <details>
 <summary><strong>Storage, subtitles and format limits</strong></summary>
@@ -88,37 +89,33 @@ Aim either controller at the panel and pull the trigger to select. The gold dot 
 
 ## PICO Emulator benchmarks
 
-The median 1080p seek took **233.3 ms**, down **30.1%** from 333.7 ms in Phase 3. The longest of 15 seeks went from 467.7 to 334.0 ms. Timing ends at the first OpenXR submission with the replacement frame. The separate 4K trial took **383.7 ms median** and **484.4 ms maximum** over 15 seeks. The largest timestamp error was 32.355 ms.
+P99 submission intervals fell below the Phase 3 result in every shared scene. At 4K, P99 fell from 18.395 to 17.447 ms compared with Phase 4.
 
-All **14,400 sampled intervals** used imported hardware buffers. The app recorded **0 intervals over 25 ms**, **0 skipped video serials** and **0 audio xruns** across 6 completed loops.
+| Scene | Metric | Phase 3 | Phase 4 | **4.1** |
+|:---|:---|---:|---:|---:|
+| 720p · 24 fps | P99 · ms | 17.453 | 18.590 | 17.321 |
+| 1080p · 30 fps | P99 · ms | 17.506 | 18.570 | 17.433 |
+| 4K · 24 fps | P99 · ms | — | 18.395 | 17.447 |
+| Paused | P99 · ms | 17.723 | 19.077 | 17.601 |
 
-| Measurement | 720p · 24 fps | 1080p · 30 fps | 4K · 24 fps | Paused |
-|:---|---:|---:|---:|---:|
-| OpenXR submissions per second | 60.00 | 60.00 | 60.00 | 60.00 |
-| P99 interval | 18.590 ms | 18.570 ms | 18.395 ms | 19.077 ms |
-| Longest interval | 21.452 ms | 21.998 ms | 22.149 ms | 24.772 ms |
-| Intervals over 25 ms | 0 | 0 | 0 | 0 |
-| Movie frame changes per second | 23.873 | 29.842 | 23.807 | 0.000 |
-| Skipped video serials | 0 | 0 | 0 | 0 |
-| Mean GPU time for both eyes | 0.717 ms | 0.711 ms | 0.710 ms | 0.737 ms |
-| App CPU, one core = 100% | 13.35% | 13.18% | 12.46% | 10.03% |
-| App memory (PSS) | 56.15 MiB | 56.62 MiB | 56.61 MiB | 55.54 MiB |
+The PICO Emulator recorded **28,800 intervals** across four two-minute runs, with **3 over 25 ms** (all while paused), 0 skipped video serials and 0 audio xruns at 15 completed loop boundaries.
 
-Each run measured 3,600 intervals on a 60 Hz PICO Emulator. The 1080p and 4K files are upscales of *Orbit* for decoder testing. Eye targets remained 1920 × 1920. PICO CLI returned **FAIL** against its 90 FPS fallback and supplied no app FPS samples. These rates measure OpenXR submissions. Displayed FPS and physical headset performance remain unverified.
+Median 4K seek time fell **13.1%**, from 383.7 to **333.4 ms**. Each seek test used nine paused and six playing requests. Timing ends at the first OpenXR submission with the replacement frame. **Two playing 4K seeks took about a second**, raising the longest wait from 484.45 to 1,067.39 ms.
 
-### Phase 3 → Phase 4
+| Scene | Metric | Phase 3 | Phase 4 | **4.1** |
+|:---|:---|---:|---:|---:|
+| 1080p · 30 fps | Median seek · ms | 333.674 | 233.308 | 183.149 |
+| 1080p · 30 fps | Longest seek · ms | 467.731 | 334.033 | 867.452 |
+| 4K · 24 fps | Median seek · ms | — | 383.655 | 333.434 |
+| 4K · 24 fps | Longest seek · ms | — | 484.450 | 1067.388 |
 
-| Scene | P99 interval | Peak interval | CPU draw | Stereo GPU | App CPU | App PSS |
-|:---|---:|---:|---:|---:|---:|---:|
-| 720p24 | 17.453 → 18.59 ms | 19.673 → 21.452 ms | 0.068 → 0.188 ms | 0.781 → 0.717 ms | 16.24 → 13.35% | 75.29 → 56.15 MiB |
-| 1080p30 | 17.506 → 18.57 ms | 22.06 → 21.998 ms | 0.11 → 0.199 ms | 0.791 → 0.711 ms | 18.8 → 13.18% | 100.41 → 56.62 MiB |
-| paused | 17.723 → 19.077 ms | 21.094 → 24.772 ms | 0.038 → 0.113 ms | 0.795 → 0.737 ms | 8.57 → 10.03% | 74.53 → 55.54 MiB |
+In a separate same-session [retest](https://github.com/coldrazer/PicoCinema/tree/main/benchmarks/pico-0.4.1/recheck), the 4K median went from 400.0 ms on 0.4.0 to 316.9 ms on 0.4.1. Seek latency varied across launches. The 1080p playing median rose from 254.9 to 775.7 ms in the main comparison and from 292.7 to 708.5 ms in the retest.
 
-At 1080p, app memory fell **43.6%** and CPU use fell **5.62 percentage points**. P99 intervals rose in all three shared scenes.
+At 60 Hz, the player briefly waits before reading head pose to smooth out early wakeups. This used 2.56–2.64 ms on average across the runs. The wait is included in the measured intervals. Higher refresh modes above 66.7 Hz bypass this step.
 
-The comparison uses [archived Phase 3 traces](benchmarks/pico-0.3.0/summary.csv) and matching input files. The view angle changed slightly. Each build ran once per scene. The renderer and video path changed together, so these results cannot isolate either change. Phase 3 capped playback at 1080p.
+The archived runs lasted one minute each. The emulator ran at 60 Hz. Both 1080p and 4K inputs were upscales of *Orbit* to increase decoder load. Each eye rendered at 1920 × 1920. PICO CLI supplied no app FPS samples and returned **FAIL** against its 90 FPS fallback. The timing data measure completed OpenXR submissions. Physical display performance remains unverified.
 
-**[Interactive report](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Test method](benchmarks/README.md) · [Frame summary](benchmarks/pico-0.4.0/summary.csv) · [1080p seeks](benchmarks/pico-0.4.0/controls/timings.csv) · [4K seeks](benchmarks/pico-0.4.0/controls-4k/timings.csv)
+**[Explore all three releases](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Investigation and test method](benchmarks/README.md) · [Frame comparison](benchmarks/pico-0.4.1/comparison.csv) · [Seek comparison](benchmarks/pico-0.4.1/seeks.csv)
 
 ## Under the hood
 

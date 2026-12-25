@@ -1,0 +1,5 @@
+scene,seconds,intervals,submission_hz,p50_ms,p95_ms,p99_ms,peak_ms,over25,mean_draw_ms,mean_after_wait_ms,mean_gpu_ms,video_changes,video_changes_hz,skipped_serials,loops,audio_frames_complete,end_xruns,media_tick_p95_ms,app_cpu_pct,app_pss_mib,startup_ms,cli_app_fps_samples,cli_verdict,ahb_intervals,max_host_video_bytes,recordings,pace_mean_ms,pace_p99_ms,draw_p99_ms,busy_p99_ms
+paused,120.0524,7200,59.974,16.666,17.244,17.601,32.111,3,0.045,3.029,0.726,0,0.0,0,0,0,0,,8.94,56.55,81,0,FAIL,7200,0,0,2.641,3.994,0.116,0.942
+720p24,120.0001,7200,60.0,16.669,17.013,17.321,17.915,0,0.041,2.86,0.714,2861,23.845,0,5,5760000,0,38.46,12.14,57.46,113,0,FAIL,7200,0,30,2.557,3.359,0.085,0.541
+1080p30,120.0001,7200,60.0,16.666,17.1,17.433,18.427,0,0.047,2.905,0.722,3574,29.787,0,5,5760000,0,30.6,12.39,57.78,81,0,FAIL,7200,0,30,2.602,3.467,0.095,0.533
+2160p24,120.0019,7200,59.999,16.671,17.111,17.447,22.441,0,0.04,2.894,0.715,2852,23.77,0,5,5760000,0,38.83,11.9,54.43,82,0,FAIL,7200,0,30,2.597,3.567,0.088,0.536
