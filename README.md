@@ -9,7 +9,7 @@
 
 <p align="center">
   <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk">Download v0.5.0 APK</a></strong>
-  &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/#preview">Local player preview</a>
+  &nbsp; · &nbsp; <a href="https://youtu.be/VB3oFYQYJ1w">Watch the trailer</a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/web-theater.html">Benchmarks</a>
   &nbsp; · &nbsp; <a href="#build-from-source">Build from source</a>
@@ -18,6 +18,14 @@
 <p align="center">
   <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">v0.5.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 19.67 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
 </p>
+
+## Watch the trailer
+
+[![Play the PicoCinema Web Theater trailer on YouTube](docs/media/trailer.webp)](https://youtu.be/VB3oFYQYJ1w)
+
+[**▶ Watch on YouTube**](https://youtu.be/VB3oFYQYJ1w) · 45 seconds · Recorded in the PICO Emulator
+
+Step inside the auditorium, type a web address with the VR keyboard and switch back to a local movie with subtitles.
 
 ## Web Theater
 

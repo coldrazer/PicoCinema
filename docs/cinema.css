@@ -50,7 +50,18 @@ p { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.65; color: #d4cbd0; tex
 .download:hover { background: var(--cream) }
 .version { margin-top: 1.18em; font: clamp(12px, 1vw, 15px) ui-monospace, monospace; color: #c3b9c4 }
 .version a:last-child, .link:hover, .actions a + a:hover { text-decoration: underline; text-underline-offset: 4px }
-#capture img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #58393f }
+.gallery [hidden] { display: none }
+.gallery img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #58393f }
+#trailer { position: relative; font-size: clamp(13px, 1.2vw, 18px) }
+#trailer span, #trailer time { position: absolute; bottom: 7%; background: #090814e6; border-radius: 8px; font-weight: 650 }
+#trailer span { left: 4%; display: flex; gap: .65em; align-items: center; padding: .75em 1em; border: 1px solid #ffce8888 }
+#trailer svg { fill: var(--gold); stroke: none }
+#trailer time { right: 4%; padding: .38em .58em; font-size: .9em }
+#trailer:is(:hover, :focus-visible) span { background: var(--gold); color: var(--night) }
+#trailer:is(:hover, :focus-visible) svg { fill: currentColor }
+#screening { width: min(94vw, 1120px, calc((96dvh - 60px) * 16 / 9)) }
+#screening iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: black }
+#screening a:hover { color: var(--gold) }
 .shots { display: flex; justify-content: space-between; border-bottom: 1px solid #45333f; gap: 3px }
 .shots a { color: #c3b9c4; font-weight: 610; font-size: clamp(12px, 1.1vw, 16px); padding: 1.05em .28em; border-bottom: 3px solid transparent; margin-bottom: -1px }
 .shots a[aria-current], .shots a:hover { color: var(--gold); border-color: currentColor }

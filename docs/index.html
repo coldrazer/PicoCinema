@@ -12,7 +12,7 @@
   <meta property="og:image:alt" content="PicoCinema, a ringed planet above a red velvet auditorium">
   <link rel="icon" href="media/icon.svg">
   <link rel="preload" href="media/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="cinema.css?v=0.5.0">
+  <link rel="stylesheet" href="cinema.css?v=0.5.0-2">
 </head>
 <body>
   <header><img src="media/picocinema.webp" width="2172" height="724" alt="PicoCinema" fetchpriority="high"></header>
@@ -30,15 +30,21 @@
         </div>
         <div class="version"><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">ARM64 · Debug · 19.67 MiB</a><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk.sha256">SHA-256</a></div>
       </div>
-      <div class="gallery" aria-label="PICO Emulator screenshots" role="group">
-        <a id="capture" href="media/web-home.webp" aria-label="Open full-size screenshot">
-          <img width="1920" height="1080" src="media/web-home.webp" alt="Web Theater dashboard on the auditorium screen" fetchpriority="high">
+      <div class="gallery" aria-label="Trailer and PICO Emulator screenshots" role="group">
+        <a id="trailer" href="https://youtu.be/VB3oFYQYJ1w" aria-haspopup="dialog" aria-label="Watch the PicoCinema trailer on YouTube, 45 seconds">
+          <img width="1440" height="810" src="media/trailer.webp" alt="Orbit on the screen above rows of red velvet seats" fetchpriority="high">
+          <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>Watch trailer</span>
+          <time datetime="PT45S">0:45</time>
+        </a>
+        <a id="capture" href="media/web-home.webp" aria-label="Open full-size screenshot" hidden>
+          <img width="1920" height="1080" src="media/web-home.webp" alt="Web Theater dashboard on the auditorium screen" loading="lazy">
         </a>
         <div class="shots">
-          <a aria-current="true" href="media/web-home.webp" data-alt="Web Theater dashboard on the auditorium screen">Dashboard</a>
+          <a aria-current="true" href="#trailer">Trailer</a>
+          <a href="media/web-home.webp" data-alt="Web Theater dashboard on the auditorium screen">Dashboard</a>
           <a href="media/web-keyboard.webp" data-alt="Controller-operated keyboard below the address field">Keyboard</a>
           <a href="media/web-orbit.webp" data-alt="Orbit playing as HTML video in the PICO Emulator">Web video</a>
-          <a href="media/web-restored.webp" data-alt="Local movie controls after returning from Web Theater">Local player</a>
+          <a href="media/web-restored.webp" data-alt="Local movie controls after returning from Web Theater">Local</a>
         </div>
       </div>
     </section>
@@ -81,7 +87,16 @@
       </a>
     </nav>
   </footer>
-  <dialog aria-labelledby="caption">
+  <dialog id="screening" aria-label="PicoCinema trailer">
+    <div class="title">
+      <a href="https://youtu.be/VB3oFYQYJ1w" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+      <button aria-label="Close trailer" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
+    </div>
+    <iframe title="PicoCinema Web Theater trailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </dialog>
+  <dialog id="local" aria-labelledby="caption">
     <div class="title">
       <span id="caption">Local player · v0.4.1 · Silent preview</span>
       <button aria-label="Close preview" autofocus>
@@ -92,18 +107,37 @@
   </dialog>
   <script>
     const capture = document.querySelector('#capture');
+    const trailer = document.querySelector('#trailer');
     const shots = document.querySelectorAll('.shots a');
     shots.forEach(link => link.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       shots.forEach(item => item.removeAttribute('aria-current'));
       link.setAttribute('aria-current', 'true');
+      trailer.hidden = link.hash !== '#trailer';
+      capture.hidden = !trailer.hidden;
+      if (capture.hidden) return;
       capture.href = link.href;
       capture.firstElementChild.src = link.href;
       capture.firstElementChild.alt = link.dataset.alt;
     }));
+    document.querySelectorAll('dialog').forEach(panel => {
+      panel.querySelector('button').addEventListener('click', () => panel.close());
+      panel.addEventListener('click', event => {
+        if (event.target === panel) panel.close();
+      });
+    });
+    const screening = document.querySelector('#screening');
+    const player = screening.querySelector('iframe');
+    trailer.addEventListener('click', event => {
+      if (!screening.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      screening.showModal();
+      player.src = 'https://www.youtube-nocookie.com/embed/VB3oFYQYJ1w?autoplay=1&playsinline=1';
+    });
+    screening.addEventListener('close', () => player.removeAttribute('src'));
     const watch = document.querySelector('#watch');
-    const dialog = document.querySelector('dialog');
+    const dialog = document.querySelector('#local');
     const video = document.querySelector('video');
     function preview() {
       if (dialog.open) return;
@@ -116,10 +150,6 @@
       if (!dialog.showModal || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       preview();
-    });
-    dialog.querySelector('button').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog) dialog.close();
     });
     dialog.addEventListener('close', () => {
       video.pause();
