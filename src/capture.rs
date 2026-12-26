@@ -28,7 +28,7 @@ impl Capture {
     pub fn reset(&mut self) {
         *self = Self::default();
     }
-    pub fn record(&mut self, now: Instant, mut row: Sample, app: &AndroidApp) {
+    pub fn record(&mut self, now: Instant, web: bool, mut row: Sample, app: &AndroidApp) {
         if self.done {
             return;
         }
@@ -50,7 +50,8 @@ impl Capture {
             if let Some(dir) = app.internal_data_path() {
                 std::thread::spawn(move || {
                     let export = || -> std::io::Result<()> {
-                        let tmp = dir.join("cinema.tmp");
+                        let name = if web { "web" } else { "cinema" };
+                        let tmp = dir.join(format!("{name}.tmp"));
                         let mut out = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
                         writeln!(out,"interval,submit_ms,wait_ms,after_wait_ms,draw_ms,prior_gpu_ms,video_serial,video_pts_us,media_clock_us,paused,ahb,host_video_bytes,pace_ms,recorded")?;
                         for (i, r) in rows.iter().enumerate() {
@@ -74,10 +75,10 @@ impl Capture {
                             )?;
                         }
                         out.flush()?;
-                        std::fs::rename(tmp, dir.join("cinema.csv"))
+                        std::fs::rename(tmp, dir.join(format!("{name}.csv")))
                     };
                     match export() {
-                        Ok(()) => log::info!("CAPTURE_READY n={COUNT}"),
+                        Ok(()) => log::info!("CAPTURE_READY n={COUNT} web={web}"),
                         Err(e) => log::error!("Export: {e}"),
                     }
                 });

@@ -3,21 +3,40 @@
 </p>
 
 <p align="center">
-  <strong>A private movie theater for PICO</strong><br>
-  Watch local movies up to 4K in a head-tracked VR auditorium.<br>Native Rust · OpenXR · Vulkan
+  <strong>PicoCinema Web Theater</strong><br>
+  Watch web video and local movies up to 4K in a head-tracked PICO auditorium.<br>Rust · OpenXR · Vulkan · Android WebView
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk">Download APK</a></strong>
-  &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/#preview">Watch preview</a>
+  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk">Download v0.5.0 APK</a></strong>
+  &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/#preview">Local player preview</a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
-  &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/benchmarks.html">Benchmarks</a>
+  &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/web-theater.html">Benchmarks</a>
   &nbsp; · &nbsp; <a href="#build-from-source">Build from source</a>
 </p>
 
 <p align="center">
-  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.4.1">v0.4.1</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 15.80 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
+  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">v0.5.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 19.67 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
 </p>
+
+## Web Theater
+
+Select **Web Theater** above the local timeline or press **W**. Your movie pauses while you browse. Point either controller at a link and pull the trigger to open it on the auditorium screen.
+
+[![Web Theater dashboard in the PICO Emulator](docs/media/web-home.webp)](benchmarks/pico-0.5.0/web-controls/home.png)
+
+| Enter a web address | Watch a web video |
+|:---|:---|
+| [![VR keyboard](docs/media/web-keyboard.webp)](benchmarks/pico-0.5.0/web-controls/keyboard.png) | [![Orbit playing in WebView](docs/media/web-orbit.webp)](benchmarks/pico-0.5.0/web-controls/orbit.png) |
+| Select the address field, choose **Keyboard**, enter a domain or HTTPS URL and select **Enter**. | Choose **Orbit** to try the offline HTML video. Tap the picture to unmute or seek. |
+
+**Inside the auditorium** · YouTube and Plex pages loaded in the PICO Emulator. A remote HTTPS MP4 played to the end. We did not test playback from a signed-in service.
+
+**In PICO Browser** · Netflix, Prime Video and Disney+ launch externally. We verified all three handoffs. The emulator lacks Widevine, so subscription playback remains unverified. Choose **Browser** to send another website to the headset browser.
+
+**Back to your movie** · Select **Local** or press **W** to close the tab and restore the previous playback state. Losing XR focus closes the tab and leaves the movie paused. WebView can retain cookies and site data between sessions.
+
+[Controls and compatibility](benchmarks/pico-0.5.0/README.md) · [Web Theater benchmark](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Setup](#quick-start)
 
 ## Inside the theater
 
@@ -27,7 +46,7 @@ Take a seat ten meters from a 13.4-meter screen. Light from the film spills acro
 
 *PICO Emulator capture · [Compare the two auditoriums](https://coldrazer.github.io/PicoCinema/benchmarks.html) · [Watch the controls in action](https://coldrazer.github.io/PicoCinema/#preview)*
 
-### New in 0.4.1
+### Local movie playback
 
 - **4K playback** supports local 3840 × 2160 H.264 movies with AAC audio. Playback stays on the device and works offline.
 - **Zero-copy video textures** let Vulkan sample the decoder’s Android hardware buffers directly. The app avoids copying decoded pixels through CPU memory. Driver and emulator internals are outside this guarantee.
@@ -36,13 +55,13 @@ Take a seat ten meters from a 13.4-meter screen. Light from the film spills acro
 
 ## Quick start
 
-Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
+Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
 
 From the download folder, run these commands with Android Platform Tools installed. Replace `emulator-5554` with the serial shown by `adb devices`.
 
 ```sh
 adb devices
-adb -s emulator-5554 install -r PicoCinema-0.4.1-debug.apk
+adb -s emulator-5554 install -r PicoCinema-0.5.0-debug.apk
 ```
 
 Open **PicoCinema** from the launcher. The included short *Orbit* starts automatically on a fresh install. The controls appear for five seconds and stay open when paused. Pull the trigger over the picture to pause and show them again.
@@ -89,6 +108,20 @@ Aim either controller at the panel and pull the trigger to select. The gold dot 
 
 ## PICO Emulator benchmarks
 
+### Web Theater · v0.5.0
+
+The bundled *Orbit* clip completed five loops in a 1280 × 720 WebView. The app timed 7,200 consecutive OpenXR submissions over 120.004 seconds on PICO Emulator 6.3.2.
+
+| Submission rate | Median | P95 | P99 | Longest | Over 25 ms |
+|---:|---:|---:|---:|---:|---:|
+| 59.998 Hz | 16.668 ms | 17.151 ms | 17.583 ms | 25.497 ms | 1 |
+
+**PICO CLI returned FAIL (SPR)** with no app FPS samples. The times above measure OpenXR submissions. Displayed app FPS and streaming performance on a physical headset remain unverified.
+
+[Explore the timing trace](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Method](benchmarks/pico-0.5.0/README.md) · [Raw CSV](benchmarks/pico-0.5.0/web/frames.csv) · [PICO CLI output](benchmarks/pico-0.5.0/web/pico.json)
+
+### Local movie benchmarks · v0.3.0 through v0.4.1
+
 P99 submission intervals fell below the Phase 3 result in every shared scene. At 4K, P99 fell from 18.395 to 17.447 ms compared with Phase 4.
 
 | Scene | Metric | Phase 3 | Phase 4 | **4.1** |
@@ -115,7 +148,7 @@ At 60 Hz, the player briefly waits before reading head pose to smooth out early 
 
 The archived runs lasted one minute each. The emulator ran at 60 Hz. Both 1080p and 4K inputs were upscales of *Orbit* to increase decoder load. Each eye rendered at 1920 × 1920. PICO CLI supplied no app FPS samples and returned **FAIL** against its 90 FPS fallback. The timing data measure completed OpenXR submissions. Physical display performance remains unverified.
 
-**[Explore all three releases](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Investigation and test method](benchmarks/README.md) · [Frame comparison](benchmarks/pico-0.4.1/comparison.csv) · [Seek comparison](benchmarks/pico-0.4.1/seeks.csv)
+**[Compare the local movie runs](https://coldrazer.github.io/PicoCinema/benchmarks.html)** · [Investigation and test method](benchmarks/README.md) · [Frame comparison](benchmarks/pico-0.4.1/comparison.csv) · [Seek comparison](benchmarks/pico-0.4.1/seeks.csv)
 
 ## Under the hood
 
@@ -125,7 +158,8 @@ The archived runs lasted one minute each. The emulator ran at 60 Hz. Both 1080p 
 | [Controls](src/panel.rs) | A world-space panel uses OpenXR aim poses for hit testing and per-image Vulkan buffers for UI geometry. [Library and captions](src/library.rs) use app storage and the media clock. |
 | [Video and audio](src/media.rs) | A dedicated thread drives Android NDK media extractors and MediaCodec decoders. AAudio timestamps pace video, with a monotonic clock for silent files. |
 | [Vulkan renderer](src/gpu.rs) | An [image reader](src/surface.rs) supplies [imported textures](src/import.rs). Vulkan handles YCbCr conversion and retains each image through its GPU fence. The [shader](shaders/cinema.frag) also supports copied YUV when import is unavailable. |
-| [Android integration](src/platform.rs) | NativeActivity loads Rust directly. A JNI call requests display priority. Gradle packages the Khronos loader. The app has no Java or Kotlin source. |
+| [Android integration](src/platform.rs) | NativeActivity loads Rust directly. A JNI call requests display priority. Gradle packages the Khronos loader. |
+| [Web Theater](src/web.rs) | A [Java bridge](app/src/main/java/dev/coldrazer/picocinema/WebBridge.java) hosts Android WebView on a private display. Rust handles OpenXR input, the keyboard and Vulkan rendering. |
 
 ## Build from source
 

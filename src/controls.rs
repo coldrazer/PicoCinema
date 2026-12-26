@@ -94,6 +94,7 @@ impl Controls {
         world: &xr::Space,
         time: xr::Time,
         head: xr::Posef,
+        web: bool,
     ) -> [(Option<[f32; 2]>, bool); 2] {
         if s.sync_actions(&[(&self.set).into()]).is_err() {
             return [(None, false); 2];
@@ -118,8 +119,9 @@ impl Controls {
                 } else {
                     None
                 };
-                let hit = pose.and_then(crate::panel::point);
-                if clicked {
+                let hit = pose.and_then(|p| crate::panel::point(p, web));
+                // Web ray coordinates can reveal keyboard input.
+                if clicked && !web {
                     log::info!("Trigger aim={hit:?}");
                 }
                 (hit, clicked)
@@ -128,7 +130,7 @@ impl Controls {
                 (
                     hit.or_else(|| {
                         if click {
-                            crate::panel::point(head)
+                            crate::panel::point(head, web)
                         } else {
                             None
                         }

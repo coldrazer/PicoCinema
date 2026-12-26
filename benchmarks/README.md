@@ -1,4 +1,8 @@
-# PicoCinema 0.4.1 · Frame pacing and 4K seeking
+# PicoCinema benchmarks
+
+**[Web Theater · 0.5.0](pico-0.5.0/README.md)** · [Interactive trace](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Raw intervals](pico-0.5.0/web/frames.csv)
+
+## Local playback · 0.4.1 · Frame pacing and 4K seeking
 
 [Interactive report](https://coldrazer.github.io/PicoCinema/benchmarks.html) · [Phase 3](pico-0.3.0/summary.csv) · [Phase 4](pico-0.4.0/summary.csv) · [0.4.1](pico-0.4.1/summary.csv) · [Comparison CSV](pico-0.4.1/comparison.csv)
 

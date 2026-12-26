@@ -65,7 +65,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let instance = entry.create_instance(
         &xr::ApplicationInfo {
             application_name: "PicoCinema",
-            application_version: 5,
+            application_version: 6,
             engine_name: "PicoCinema",
             engine_version: 1,
             api_version: xr::Version::new(1, 0, 0),
@@ -165,6 +165,8 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
     let mut actions = Vec::with_capacity(8);
     let mut track = Arc::new(crate::library::Captions::default());
     let mut film = Frame::default();
+    let mut web: Option<crate::web::Web> = None;
+    let mut web_error = false;
     let mut capture = crate::capture::Capture::default();
     crate::platform::display_priority(app);
     let mut pacer = crate::pacing::Pacer::default();
@@ -190,6 +192,20 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                             use android_activity::input::Keycode;
                             let action = match key.key_code() {
                                 Keycode::T => None,
+                                Keycode::W => Some(Web),
+                                Keycode::Escape if web.is_some() || web_error => Some(Web),
+                                Keycode::Back if web.is_some() => Some(Navigate("back")),
+                                Keycode::DpadLeft if web.is_some() => Some(Navigate("back")),
+                                Keycode::DpadRight if web.is_some() => Some(Navigate("forward")),
+                                Keycode::DpadUp if web.is_some() => Some(Navigate("up")),
+                                Keycode::DpadDown if web.is_some() => Some(Navigate("down")),
+                                Keycode::D if web.is_some() => Some(Navigate("demo")),
+                                Keycode::H if web.is_some() => Some(Navigate("home")),
+                                Keycode::R if web.is_some() => Some(Navigate("reload")),
+                                Keycode::K if web.is_some() => Some(Navigate("keys")),
+                                Keycode::Enter if web.is_some() => Some(Navigate("enter")),
+                                Keycode::Space if web.is_some() => Some(Navigate("space")),
+                                _ if web.is_some() || web_error => return InputStatus::Unhandled,
                                 Keycode::Space | Keycode::MediaPlayPause => Some(Toggle),
                                 Keycode::B => Some(Browser),
                                 Keycode::H => Some(if panel.visible() { Hide } else { Show }),
@@ -254,7 +270,15 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
             info!("Capture reset");
         }
         let can_play = focused && resumed && running;
-        player.0.playing.store(can_play && panel.playing(), Relaxed);
+        if !can_play && web.take().is_some() {
+            // Closing the tab also stops WebAudio and background video.
+            panel.paused = true;
+            capture.reset();
+        }
+        player.0.playing.store(
+            can_play && web.is_none() && !web_error && panel.playing(),
+            Relaxed,
+        );
         if !running {
             continue;
         }
@@ -291,12 +315,47 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         panel.failed = player.0.failed.load(Relaxed);
         let mut rays = [None; 2];
         if can_play {
-            let input = controls.poll(&session, &space, time, eyes[0].pose);
+            let input = controls.poll(
+                &session,
+                &space,
+                time,
+                eyes[0].pose,
+                web.is_some() || web_error,
+            );
             rays = input.map(|(pt, _)| pt);
             if let Some((pt, _)) = input.into_iter().find(|(_, click)| *click) {
-                actions.push(panel.click(pt));
+                if web.is_some() || web_error {
+                    actions.extend(panel.web_click(pt));
+                } else {
+                    actions.push(panel.click(pt));
+                }
             }
             for action in actions.drain(..) {
+                if action == Web {
+                    capture.reset();
+                    pending = None;
+                    if web.take().is_some() || web_error {
+                        web_error = false;
+                        panel.act(Show, movies.len());
+                    } else {
+                        player.0.playing.store(false, Relaxed);
+                        if gpu.external.is_some() {
+                            match crate::web::Web::open(app) {
+                                Ok(tab) => web = Some(tab),
+                                Err(e) => error!("Web Theater: {e:#}"),
+                            }
+                        }
+                        web_error = web.is_none();
+                    }
+                    continue;
+                }
+                if let Some(tab) = &mut web {
+                    tab.act(action);
+                    continue;
+                }
+                if web_error {
+                    continue;
+                }
                 let old = panel.current;
                 if let Some(target) = panel.act(action, movies.len()) {
                     if panel.current != old {
@@ -315,9 +374,28 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         if let Ok(c) = player.0.captions.try_lock() {
             track = Arc::clone(&c);
         }
-        panel.paint(&movies, &track, rays);
-        let paused = !panel.playing();
-        let status = if panel.failed {
+        let in_web = web.is_some() || web_error;
+        let paused = !in_web && !panel.playing();
+        let blank = Frame::default();
+        let mut shown = if let Some(tab) = &mut web {
+            let message = tab.receive();
+            panel.web_paint(tab.pointers(rays), tab.keys, tab.shift, message);
+            &tab.frame
+        } else if web_error {
+            panel.web_paint(
+                rays,
+                false,
+                false,
+                Some("Web display unavailable. Select Local to return."),
+            );
+            &blank
+        } else {
+            panel.paint(&movies, &track, rays);
+            &film
+        };
+        let status = if in_web {
+            0
+        } else if panel.failed {
             2
         } else if film.serial == 0 {
             3
@@ -328,13 +406,20 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         swapchain.wait_image(xr::Duration::INFINITE)?;
         let start = Instant::now();
 
-        if let Err(e) = renderer.prepare(&film) {
-            log::warn!("Vulkan import failed: {e:#}. Retrying YUV");
-            player.0.hardware.store(false, Relaxed);
-            player.load(panel.current, panel.now);
-            film = Frame::default();
+        if let Err(e) = renderer.prepare(shown) {
+            if in_web {
+                error!("Web Vulkan import failed: {e:#}");
+                web = None;
+                web_error = true;
+            } else {
+                log::warn!("Vulkan import failed: {e:#}. Retrying YUV");
+                player.0.hardware.store(false, Relaxed);
+                player.load(panel.current, panel.now);
+                film = Frame::default();
+            }
+            shown = &blank;
         }
-        let draw = renderer.draw(index, &eyes, &film, status, &panel.mesh.0);
+        let draw = renderer.draw(index, &eyes, shown, status, &panel.mesh.0);
         let drawn = Instant::now();
         let draw_ms = (drawn - start).as_secs_f64() * 1000.;
         swapchain.release_image()?;
@@ -367,10 +452,15 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                 pending = None;
             }
         }
-        let clock = player.0.clock.load(Relaxed);
-        if can_play && film.serial > 0 {
+        let clock = if in_web {
+            0
+        } else {
+            player.0.clock.load(Relaxed)
+        };
+        if can_play && shown.serial > 0 {
             capture.record(
                 end,
+                in_web,
                 crate::capture::Sample {
                     interval: 0.,
                     wait: (after_wait - before_wait).as_secs_f64() * 1000.,
@@ -379,10 +469,10 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                     gpu: gpu_ms,
                     pacing: (paced - after_wait).as_secs_f64() * 1e3,
                     recorded: renderer.last_recorded,
-                    serial: film.serial,
-                    ahb: film.picture.is_some(),
-                    host_video_bytes: film.bytes.len(),
-                    pts: film.pts,
+                    serial: shown.serial,
+                    ahb: shown.picture.is_some(),
+                    host_video_bytes: shown.bytes.len(),
+                    pts: shown.pts,
                     clock,
                     paused,
                 },

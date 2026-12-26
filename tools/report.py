@@ -215,6 +215,7 @@ if "ahb_intervals" in data[0]:
 html = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PicoCinema • PICO Emulator screening report</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#100f15;color:#f6f3ee;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1090px;padding:0 26px 48px;margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -242,7 +243,7 @@ canvas{width:100%;height:240px;display:block;margin-top:14px}
 .versions tr:nth-child(even){background:#ffffff03}
 </style>
 <main>
-<header><b>▶ &nbsp; P I C O C I N E M A</b><span>Screening report &nbsp; / &nbsp; @@VERSION@@</span></header>
+<header><a style="color:inherit" href="https://coldrazer.github.io/PicoCinema/">PicoCinema</a><a style="color:inherit" href="https://coldrazer.github.io/PicoCinema/web-theater.html">Web Theater · 0.5.0 →</a><span>Local playback &nbsp; / &nbsp; @@VERSION@@</span></header>
 <img id="new" src="data:image/png;base64,@@IMAGE@@" alt="A frame from Orbit playing in the red velvet theater on the PICO Emulator">
 <div class="row" style="margin-top:12px"><small>PICO Emulator capture · Orbit · 1280 × 720 · 24 fps</small>@@PHOTOS@@</div>
 <h1>PICO Emulator performance</h1>

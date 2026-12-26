@@ -3,38 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PicoCinema · A private movie theater for PICO</title>
-  <meta name="description" content="Watch local MP4 movies up to 4K in a VR auditorium. Download the Android ARM64 build, see the PICO Emulator preview and explore frame timings.">
+  <title>PicoCinema · Web Theater for PICO</title>
+  <meta name="description" content="Play web video and local movies in a VR auditorium. Download PicoCinema v0.5.0 for PICO, view emulator screenshots and explore OpenXR frame timings.">
   <meta name="theme-color" content="#090814">
-  <meta property="og:title" content="PicoCinema · A private movie theater for PICO">
-  <meta property="og:description" content="An open-source VR movie player built with Rust, OpenXR and Vulkan.">
+  <meta property="og:title" content="PicoCinema · Web Theater for PICO">
+  <meta property="og:description" content="Explore Web Theater, local 4K playback and new PICO Emulator measurements.">
   <meta property="og:image" content="https://coldrazer.github.io/PicoCinema/media/picocinema.webp">
   <meta property="og:image:alt" content="PicoCinema, a ringed planet above a red velvet auditorium">
   <link rel="icon" href="media/icon.svg">
   <link rel="preload" href="media/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="cinema.css">
+  <link rel="stylesheet" href="cinema.css?v=0.5.0">
 </head>
 <body>
   <header><img src="media/picocinema.webp" width="2172" height="724" alt="PicoCinema" fetchpriority="high"></header>
   <main>
-    <h1>A private movie theater for PICO</h1>
-    <p>Watch local movies up to 4K in a head-tracked VR auditorium.</p>
-    <div class="actions">
-      <a class="download" href="https://github.com/coldrazer/PicoCinema/releases/download/v0.4.1/PicoCinema-0.4.1-debug.apk">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M2 16v4q0 2 2 2h16q2 0 2-2v-4"/></svg>
-        Download APK
-      </a>
-      <a id="watch" href="media/preview.mp4" aria-haspopup="dialog">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3v18l15-9Z"/></svg>
-        Watch preview
-      </a>
-    </div>
-    <a class="version" href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.4.1">v0.4.1 <span>·</span> ARM64 <span>·</span> 15.80 MiB <span>·</span> Debug build</a>
-    <a class="results" href="benchmarks.html">
-      <span>PICO Emulator <i>·</i> 4K playback</span>
-      <strong>17.45 ms P99 <i>·</i> 333 ms median seek</strong>
-      <span>Compare releases →</span>
-    </a>
+    <section class="feature" aria-labelledby="hero">
+      <div class="copy">
+        <div class="eyebrow">PICO headsets &nbsp; / &nbsp; v0.5.0</div>
+        <h1 id="hero">Web Theater</h1>
+        <p>Open a web video on a 13.4-meter screen. Switch back to your local movies in up to 4K without losing your place.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M2 16v4q0 2 2 2h16q2 0 2-2v-4"/></svg>Download APK
+          </a>
+          <a href="https://github.com/coldrazer/PicoCinema#quick-start">Install guide ↗</a>
+        </div>
+        <div class="version"><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">ARM64 · Debug · 19.67 MiB</a><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk.sha256">SHA-256</a></div>
+      </div>
+      <div class="gallery" aria-label="PICO Emulator screenshots" role="group">
+        <a id="capture" href="media/web-home.webp" aria-label="Open full-size screenshot">
+          <img width="1920" height="1080" src="media/web-home.webp" alt="Web Theater dashboard on the auditorium screen" fetchpriority="high">
+        </a>
+        <div class="shots">
+          <a aria-current="true" href="media/web-home.webp" data-alt="Web Theater dashboard on the auditorium screen">Dashboard</a>
+          <a href="media/web-keyboard.webp" data-alt="Controller-operated keyboard below the address field">Keyboard</a>
+          <a href="media/web-orbit.webp" data-alt="Orbit playing as HTML video in the PICO Emulator">Web video</a>
+          <a href="media/web-restored.webp" data-alt="Local movie controls after returning from Web Theater">Local player</a>
+        </div>
+      </div>
+    </section>
+    <section class="performance" aria-labelledby="bench">
+      <div class="eyebrow">PICO Emulator 6.3.2 &nbsp; / &nbsp; 720p WebView</div>
+      <h2 id="bench">Two minutes in Web Theater</h2>
+      <dl>
+        <div><dt>Submissions</dt><dd>7,200</dd></div>
+        <div><dt>Submission rate</dt><dd>59.998 <small>Hz</small></dd></div>
+        <div><dt>P99 interval</dt><dd>17.583 <small>ms</small></dd></div>
+        <div><dt>Over 25 ms</dt><dd>1</dd></div>
+      </dl>
+      <p>The bundled Orbit video looped five times. These measurements track OpenXR submissions. PICO CLI returned FAIL (SPR) and recorded no app FPS samples.</p>
+      <a class="link" href="web-theater.html">Explore the timing trace →</a>
+    </section>
+    <section class="how" aria-label="Playback options">
+      <article><h2>On the cinema screen</h2>
+        <p>Select <b>Web Theater</b> above the timeline. Enter an HTTPS address with the VR keyboard or try Orbit offline. YouTube and Plex pages loaded in testing. A remote MP4 played to the end.</p>
+        <a class="link" id="watch" href="media/preview.mp4" aria-haspopup="dialog">▶ &nbsp; Local player preview</a>
+      </article>
+      <article><h2>In PICO Browser</h2>
+        <p>Netflix, Prime Video and Disney+ open in the headset browser. All three links launched successfully. The emulator lacks Widevine, and subscription playback remains unverified.</p>
+        <a class="link" href="https://github.com/coldrazer/PicoCinema/tree/main/benchmarks/pico-0.5.0#compatibility">Compatibility notes ↗</a>
+      </article>
+    </section>
   </main>
   <footer>
     <nav aria-label="Project links">
@@ -44,7 +73,7 @@
       </a>
       <a href="benchmarks.html">
         <svg aria-hidden="true" viewBox="0 0 24 24" class="bars"><path d="M3 21v-4m6 4v-8m6 8V8m6 13V2"/></svg>
-        Benchmarks
+        Local benchmarks
       </a>
       <a href="https://github.com/coldrazer/PicoCinema">
         <svg version="1.1" width="16" height="16" viewBox="0 0 16 16" class="octicon octicon-mark-github" aria-hidden="true" data-component="Octicon"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"></path></svg>
@@ -54,7 +83,7 @@
   </footer>
   <dialog aria-labelledby="caption">
     <div class="title">
-      <span id="caption">PICO Emulator · Silent preview</span>
+      <span id="caption">Local player · v0.4.1 · Silent preview</span>
       <button aria-label="Close preview" autofocus>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
       </button>
@@ -62,6 +91,17 @@
     <video controls muted playsinline preload="none" aria-label="Orbit playing in the PicoCinema auditorium" src="media/preview.mp4"></video>
   </dialog>
   <script>
+    const capture = document.querySelector('#capture');
+    const shots = document.querySelectorAll('.shots a');
+    shots.forEach(link => link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      shots.forEach(item => item.removeAttribute('aria-current'));
+      link.setAttribute('aria-current', 'true');
+      capture.href = link.href;
+      capture.firstElementChild.src = link.href;
+      capture.firstElementChild.alt = link.dataset.alt;
+    }));
     const watch = document.querySelector('#watch');
     const dialog = document.querySelector('dialog');
     const video = document.querySelector('video');

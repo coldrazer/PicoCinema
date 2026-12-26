@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Web Theater</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;padding:36px 55px 0;color:#fff4e4;background:radial-gradient(ellipse at 10% 0%,#322039,transparent 65%),#100f1d;font:23px sans-serif}
+header,form,a,section {display:flex;align-items:center}
+header,section {justify-content:space-between}
+h1 {margin:0;font-size:48px;letter-spacing:-1.5px}
+small,h2 {font-weight:600;font-size:18px;letter-spacing:3px;color:#ffc687}
+form {border:1px solid #676074;border-radius:15px;background:#171523;padding:6px}
+input,button {font:inherit;border:none;border-radius:10px;padding:14px 18px}
+input {width:468px;color:white;background:transparent}
+input::placeholder {color:#ccc3d4}
+button,b {background:#ffcd8d;color:#231923;font-weight:bold}
+a {text-decoration:none;color:white;font-weight:bold;border-radius:20px;justify-content:center}
+a:active,button:active {outline:4px solid white}
+main {display:grid;grid-template-columns:1.48fr 1fr;gap:18px;margin:27px 0 29px}
+.hero {grid-row:span 2;height:265px;position:relative;overflow:hidden;align-items:start;flex-direction:column;padding:36px;background:radial-gradient(ellipse at 83% 94%,#ff9268 0%,#bc4770 22%,#492959 52%,#211930 86%);box-shadow:inset 0 0 0 1px #ffffff20}
+.hero:before {content:'';position:absolute;top:77px;left:360px;width:425px;height:425px;border-radius:50%;background:linear-gradient(160deg,#eb9269,#682f58 13%,#130f25 30%);box-shadow:0 -4px 5px #ffefae,0 -10px 44px #ffb56c}
+.hero:after {content:'';position:absolute;top:104px;left:260px;width:530px;height:89px;border-radius:50%;border:3px solid #ffe0ab;transform:rotate(-22deg);border-top-color:transparent}
+strong {font-size:76px;letter-spacing:11px;margin:8px 0 17px}
+b {padding:12px 20px;border-radius:10px;font-size:22px}
+.tile {font-size:36px;letter-spacing:-1px;gap:18px;background:linear-gradient(110deg,#382030,#271b2c)}
+i {background:#fa2541;width:54px;height:39px;border-radius:11px;text-align:center;font:23px/39px sans-serif;padding-left:3px}
+.plex {background:linear-gradient(110deg,#422e22,#2d2228)}
+em {font:normal 52px/40px sans-serif;color:#ffbc46}
+section {gap:18px}
+section a {flex:1;height:109px;font-size:32px;background:#242136;gap:24px}
+section a:after {content:'↗';font-size:24px;color:#c7bdcf}
+.prime {background:#102d45;color:#a4daff}
+.disney {background:#103541;color:#c6f7ff}
+.netflix {background:#3c1722;color:#ff7181;letter-spacing:2px}
+p {color:#cdc6d4;font-size:21px;text-align:center;margin:24px 0}
+</style>
+<header><div><small>PICOCINEMA</small><h1>Web Theater</h1></div>
+<form id="visit"><input id="address" placeholder="Enter an HTTPS address" aria-label="Web address" autocomplete="off" spellcheck="false" required><button>Open</button></form></header>
+<main>
+<a href="/demo" class="hero"><small>IN THEATER  /  24 SEC</small><strong>ORBIT</strong><b>▶ &nbsp; Play web demo</b></a>
+<a class="tile" href="https://www.youtube.com/"><i>▶</i>YouTube</a>
+<a class="tile plex" href="https://app.plex.tv/">Plex <em>›</em></a>
+</main>
+<h2>OPEN IN HEADSET BROWSER</h2>
+<section><a href="/prime" class="prime">Prime Video</a><a href="/disney" class="disney">Disney+</a><a href="/netflix" class="netflix">NETFLIX</a></section>
+<p>Streaming depends on the site, your account and headset DRM support.</p>
+<script>
+const field=document.querySelector('input');
+field.oninput=()=>field.setCustomValidity('');
+document.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  const value=field.value.trim();
+  try {
+    const url=new URL(value.includes('://')?value:'https://'+value);
+    if(url.protocol!=='https:'||url.username||url.password) throw Error();
+    location.assign(url.href);
+  } catch {
+    field.setCustomValidity('Enter an HTTPS address without credentials.');
+    field.reportValidity();
+  }
+};
+</script>
+</html>

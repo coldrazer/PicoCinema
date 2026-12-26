@@ -12,7 +12,7 @@ pub struct Reader {
     inner: *mut AImageReader,
     pub window: *mut ANativeWindow,
 }
-// Only the decoder acquires images. Other threads retain ownership solely
+// A single worker acquires images per reader. Other threads retain ownership solely
 // to delay reader destruction until the final AImage has been returned.
 unsafe impl Send for Reader {}
 unsafe impl Sync for Reader {}
@@ -38,12 +38,18 @@ impl Drop for Picture {
 }
 impl Reader {
     pub fn new(w: i32, h: i32) -> Result<Arc<Self>> {
+        Self::create(w, h, AIMAGE_FORMATS::AIMAGE_FORMAT_PRIVATE)
+    }
+    pub fn web(w: i32, h: i32) -> Result<Arc<Self>> {
+        Self::create(w, h, AIMAGE_FORMATS::AIMAGE_FORMAT_RGBA_8888)
+    }
+    fn create(w: i32, h: i32, format: AIMAGE_FORMATS) -> Result<Arc<Self>> {
         unsafe {
             let mut inner = null_mut();
             let result = AImageReader_newWithUsage(
                 w,
                 h,
-                AIMAGE_FORMATS::AIMAGE_FORMAT_PRIVATE.0 as i32,
+                format.0 as i32,
                 AHardwareBuffer_UsageFlags::AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE.0,
                 8,
                 &mut inner,
@@ -81,6 +87,22 @@ impl Reader {
                 );
                 std::thread::sleep(Duration::from_micros(150));
             }
+            self.wrap(image)
+        }
+    }
+    pub fn latest(self: &Arc<Self>) -> Result<Option<Arc<Picture>>> {
+        unsafe {
+            let mut image = null_mut();
+            let result = AImageReader_acquireLatestImage(self.inner, &mut image);
+            if result.0 == media_status_t::AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE.0 {
+                return Ok(None);
+            }
+            ensure!(result.0 == 0 && !image.is_null(), "web image {}", result.0);
+            self.wrap(image).map(Some)
+        }
+    }
+    fn wrap(self: &Arc<Self>, image: *mut AImage) -> Result<Arc<Picture>> {
+        unsafe {
             let mut p = Picture {
                 image,
                 buffer: null_mut(),

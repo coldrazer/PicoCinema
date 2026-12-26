@@ -10,7 +10,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("serial")
-parser.add_argument("case", choices=["2160p24", "1080p30", "720p24", "paused"])
+parser.add_argument("case", choices=["2160p24", "1080p30", "720p24", "paused", "web"])
 parser.add_argument("out", type=Path)
 args = parser.parse_args()
 out = args.out / args.case
@@ -99,6 +99,20 @@ assert all(
     x in log
     for x in (expected, "AAudio rate=48000", "Session FOCUSED", "Decoder video/avc")
 ), log[-500:]
+if args.case == "web":
+    save("webview.txt", shell("dumpsys webviewupdate | grep 'Current WebView package'"))
+    shell("input keyevent KEYCODE_W")
+    for _ in range(40):
+        if "Web home ready" in logs():
+            break
+        time.sleep(0.25)
+    assert "Web home ready" in logs()
+    shell("input keyevent KEYCODE_D")
+    for _ in range(40):
+        if "Web demo playing" in logs():
+            break
+        time.sleep(0.25)
+    assert "Web demo playing" in logs() and "Playing false" in logs()
 if args.case == "paused":
     shell("input keyevent KEYCODE_SPACE")
     time.sleep(0.5)
@@ -136,12 +150,41 @@ for _ in range(26):
 save("session.txt", log)
 assert "CAPTURE_READY" in log and "Playback error" not in log and "Capture reset" in log
 save("memory.txt", shell("dumpsys meminfo " + pid))
-save("frames.csv", adb("exec-out", "run-as", pkg, "cat", "files/cinema.csv"))
+name = "web" if args.case == "web" else "cinema"
+save("frames.csv", adb("exec-out", "run-as", pkg, "cat", f"files/{name}.csv"))
 with (out / "frames.csv").open() as f:
     rows = list(csv.DictReader(f))
 assert len(rows) == 7200 and all(
     (r["paused"] == "true") == (args.case == "paused") for r in rows
 )
+if args.case == "web":
+    assert "CAPTURE_READY n=7200 web=true" in log
+    assert "Web Theater closed" not in log and "Web display:" not in log
+    assert log.count("Web demo midpoint") >= 4 and log.count("Web demo loop") >= 4
+    assert "AHB [1280, 720] R8G8B8A8_UNORM" in log
+    assert all(r["ahb"] == "true" and r["host_video_bytes"] == "0" for r in rows)
+    # Serials represent WebView display images, not decoded movie frames.
+    serials = [int(r["video_serial"]) for r in rows]
+    assert all(a <= b for a, b in zip(serials, serials[1:]))
+    assert all(len(set(serials[i:i+120])) > 1 for i in range(0, len(rows), 120))
+    dt = sorted(float(r["submit_ms"]) for r in rows)
+    assert dt[0] > 0
+    perf = json.loads((out / "pico.json").read_text())
+    summary = {
+        "scene": "WebView / Orbit / muted / 1280x720",
+        "apk_sha256": digest,
+        "intervals": len(dt),
+        "seconds": round(sum(dt) / 1000, 3),
+        "submission_hz": round(len(dt) * 1000 / sum(dt), 3),
+        **{f"p{p}_ms": round(dt[(len(dt)*p-1)//100], 3) for p in (50, 95, 99)},
+        "peak_ms": round(dt[-1], 3),
+        "over25": sum(d > 25 for d in dt),
+        "web_image_changes": sum(a != b for a, b in zip(serials, serials[1:])),
+        "cli_app_fps_samples": sum(d["appFps"] is not None for d in perf["rawData"]),
+        "cli_verdict": perf["diagnosis"]["result"],
+    }
+    print(json.dumps(summary, indent=2))
+    save("summary.json", json.dumps(summary, indent=2))
 assert shell("pidof", pkg) == pid
 pico(
     "capture",

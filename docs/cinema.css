@@ -10,8 +10,6 @@
   --cream: #fff0d9;
   --night: #090814;
   --gold: #ffce88;
-  --gap: clamp(18px, 2.1vw, 36px);
-  --control: clamp(18px, 1.9vw, 32px);
   font-family: Montserrat, system-ui, sans-serif;
   text-align: center;
   color: var(--cream);
@@ -19,70 +17,72 @@
 }
 * { box-sizing: border-box }
 body { margin: auto; max-width: 1920px; min-height: 100svh; display: flex; flex-direction: column }
-header img { display: block; width: 100%; height: auto; aspect-ratio: 3.37; object-fit: cover; object-position: 50% 42% }
-main { padding: clamp(42px, 4.6vw, 92px) 4vw clamp(38px, 4.2vw, 78px); margin: auto 0 }
-h1 { margin: 0; font-size: clamp(32px, 4.35vw, 80px); font-weight: 800; line-height: 1.14; letter-spacing: -.035em; text-wrap: balance }
-p { color: #d5c5b6; font-size: clamp(17px, 1.83vw, 32px); line-height: 1.48; letter-spacing: -.025em; font-weight: 490; margin: .48em auto 0; text-wrap: balance }
 a { color: inherit; text-decoration: none }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 5px }
 svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.95; stroke-linecap: round; stroke-linejoin: round }
 .octicon { fill: currentColor; stroke: none }
 .bars { stroke-linecap: butt; stroke-width: 2.2 }
-.actions, nav, a, button { display: flex; align-items: center; justify-content: center }
-.actions { margin-top: clamp(32px, 3.85vw, 76px); gap: var(--gap) }
-.actions a {
-  font-size: var(--control);
-  font-weight: 735;
-  letter-spacing: -.035em;
-  border: 2px solid var(--cream);
-  border-radius: .49em;
-  width: 13.05em;
-  min-height: 2.9em;
-  gap: .72em;
-  transition: background .16s, color .16s;
-}
-.actions .download { background: var(--gold); color: var(--night); border-color: var(--gold) }
-.actions a:hover { background: var(--cream); color: var(--night); border-color: var(--cream) }
-.version { font: 400 clamp(13px, 1.4vw, 24px)/1.35 ui-monospace, monospace; gap: 1.1em; margin: 1.65em auto 0; width: fit-content; letter-spacing: .025em }
-footer { width: 89%; margin-inline: auto; border-top: 1px solid #a89682; padding: 1.35vw 0 4.2vw }
-nav { gap: 6.9vw; font-size: clamp(15px, 1.7vw, 30px); font-weight: 570; letter-spacing: -.025em }
+nav, a, button { display:flex; align-items:center; justify-content:center }
+footer { width: 89%; margin-inline: auto; border-top: 1px solid #493741; padding: 1.35vw 0 4.2vw }
+nav { gap: 6.9vw; font-size: clamp(14px, 1.3vw, 18px); font-weight: 570; letter-spacing: -.025em }
 nav a { gap: .92em; padding: .6em 0; min-height: 44px }
 nav svg { width: 1.5em; height: 1.5em; stroke-width: 1.7 }
-nav a:hover, .version:hover, button:hover { color: var(--gold) }
+nav a:hover, .version a:hover, button:hover { color: var(--gold) }
 dialog { width: min(94vw, 80dvh, 800px); border: 1px solid #51464a; padding: 0; background: var(--night); color: var(--cream); border-radius: 14px }
 dialog::backdrop { background: #050309e8 }
 .title { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 16px; font-size: clamp(12px, 3.3vw, 16px); font-weight: 600 }
 button { background: transparent; border: none; color: inherit; cursor: pointer; font-size: 17px; width: 44px; height: 44px }
 button:focus-visible { outline-offset: -3px }
 video { display: block; width: 100%; aspect-ratio: 1; background: black }
-@media (max-width: 740px) {
+header img { display: block; width: 100%; height: auto; aspect-ratio: 4.25; object-fit: cover; object-position: 50% 50% }
+main { width: min(89%, 1260px); margin: auto; text-align: left }
+.feature, .how { display: grid; grid-template-columns: .87fr 1.3fr; align-items: center; gap: 5%; padding: clamp(34px, 4vw, 68px) 0 }
+.eyebrow { color: var(--gold); font-size: clamp(11px, 1vw, 14px); font-weight: 690; letter-spacing: .15em; text-transform: uppercase }
+h1, h2, p { margin: 0 }
+h1, h2 { letter-spacing: -.045em; font-weight: 730; line-height: 1.12; text-wrap: balance }
+h1 { font-size: clamp(38px, 4.66vw, 68px); margin: .23em 0 .3em }
+h2 { font-size: clamp(25px, 2.8vw, 40px); margin: .4em 0 }
+p { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.65; color: #d4cbd0; text-wrap: pretty }
+.copy p { font-size: clamp(16px, 1.45vw, 21px); line-height: 1.55 }
+.actions, .version { display: flex; gap: clamp(14px, 1.55vw, 25px); align-items: center }
+.actions { margin-top: 1.7em; font-weight: 650; font-size: clamp(14px, 1.2vw, 18px) }
+.download { background: var(--gold); color: var(--night); padding: 1em 1.24em; border-radius: 10px; gap: .68em; font-weight: 745 }
+.download:hover { background: var(--cream) }
+.version { margin-top: 1.18em; font: clamp(12px, 1vw, 15px) ui-monospace, monospace; color: #c3b9c4 }
+.version a:last-child, .link:hover, .actions a + a:hover { text-decoration: underline; text-underline-offset: 4px }
+#capture img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #58393f }
+.shots { display: flex; justify-content: space-between; border-bottom: 1px solid #45333f; gap: 3px }
+.shots a { color: #c3b9c4; font-weight: 610; font-size: clamp(12px, 1.1vw, 16px); padding: 1.05em .28em; border-bottom: 3px solid transparent; margin-bottom: -1px }
+.shots a[aria-current], .shots a:hover { color: var(--gold); border-color: currentColor }
+.performance { padding: clamp(26px, 4vw, 60px) 4%; background: linear-gradient(115deg,#281929,#151424 80%); border: 1px solid #46303d; border-radius: 18px }
+dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin: 2em 0; font-variant-numeric: tabular-nums }
+dt { color: #d4cbd0; font-size: clamp(13px, 1.22vw, 17px) }
+dd { margin: .18em 0 0; color: var(--gold); font-size: clamp(25px, 3vw, 42px); font-weight: 600; letter-spacing: -.035em }
+dd small { font-size: .6em }
+.performance p { max-width: 78ch; font-size: clamp(14px, 1.16vw, 17px) }
+.link { width: fit-content; font-weight: 650; color: var(--gold); font-size: clamp(14px, 1.22vw, 17px); margin-top: 1em; min-height: 38px }
+.how { grid-template-columns: 1fr 1fr; gap: 7%; align-items: start }
+.how h2 { font-size: clamp(22px, 2vw, 30px) }
+@media (max-width: 920px) {
+  .feature { grid-template-columns: 1fr; gap: 32px }
+  .copy { text-align: center; max-width: 575px; margin: auto }
+  .actions, .version { justify-content: center }
   header img { aspect-ratio: 3 }
-  main { padding-inline: 5vw }
-  h1 { font-size: clamp(30px, 8.9vw, 42px) }
-  p { margin-top: 1em; max-width: 34em }
-  footer { width: 92%; padding-block: 20px 30px }
-  nav { gap: 5vw }
-  .version { gap: .55em; font-size: clamp(11px, 3vw, 14px) }
+  .shots a { font-size: clamp(11px, 2.75vw, 15px) }
 }
-@media (max-width: 560px) {
-  .actions { flex-direction: column; gap: 14px }
-  .actions a { width: min(100%, 310px); min-height: 56px }
-  .version { gap: .48em; letter-spacing: 0; font-size: clamp(10.5px, 3.37vw, 14px) }
-  nav { font-size: clamp(12px, 3.5vw, 15px); gap: 0; justify-content: space-evenly }
+@media (max-width: 660px) {
+  .how, dl { gap: 24px; grid-template-columns: 1fr 1fr }
+  .how { grid-template-columns: 1fr }
+  .performance { padding-inline: 6% }
+  footer { padding-block: 20px 30px; width: 96% }
+  nav { font-size: clamp(11px, 3.4vw, 15px); gap: 0; justify-content: space-evenly }
   nav a { flex-direction: column; gap: 9px }
+  .actions { margin-top: 1.4em }
+  .download { padding: 1em .88em; gap: .45em }
+  .shots a { padding-inline: 0 }
 }
-
-.results {
-  margin: clamp(26px, 3vw, 48px) auto 0;
-  width: fit-content;
-  max-width: 100%;
-  gap: .42em;
-  flex-direction: column;
-  color: #d5c5b6;
-  font-size: clamp(14px, 1.2vw, 21px);
+@media (max-width: 370px) {
+  .actions, .version { flex-wrap: wrap }
+  .shots a { font-size: 10px }
+  h1 { font-size: 34px }
 }
-.results strong { color: var(--cream); font-size: 1.13em; font-weight: 620; letter-spacing: -.025em }
-.results i { font-style: normal; padding: 0 .28em }
-.results span:last-child { color: var(--gold); font-weight: 600 }
-.results:hover span:last-child { text-decoration: underline; text-underline-offset: .25em }
-@media (max-width: 400px) { .results strong { font-size: 1em } }

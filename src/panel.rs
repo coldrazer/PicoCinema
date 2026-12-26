@@ -16,22 +16,27 @@ const DIM: Color = [0.72, 0.72, 0.79];
 const ACTIVE: Color = [0.36, 0.205, 0.225];
 const PAGE: usize = 5;
 const DEPTH: f32 = 8.;
-pub fn point(p: openxr::Posef) -> Option<[f32; 2]> {
+pub fn point(p: openxr::Posef, screen: bool) -> Option<[f32; 2]> {
+    let depth = if screen { 10. } else { DEPTH };
     let q = p.orientation;
     let ray = Quat::from_xyzw(q.x, q.y, q.z, q.w) * Vec3::NEG_Z;
     if ray.z >= -0.01 {
         return None;
     }
     let o = p.position;
-    let intersection = Vec3::new(o.x, o.y, o.z) - ray * ((o.z + DEPTH) / ray.z);
+    let intersection = Vec3::new(o.x, o.y, o.z) - ray * ((o.z + depth) / ray.z);
     Some([
-        intersection.x * 1000. / DEPTH,
-        -intersection.y * 1000. / DEPTH,
+        intersection.x * 1000. / depth,
+        -intersection.y * 1000. / depth,
     ])
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
+    Web,
+    Navigate(&'static str),
+    Type(char),
+    Tap(i32, i32),
     Toggle,
     Browser,
     Choose(usize),
@@ -140,7 +145,7 @@ impl Panel {
                 self.browsing = false;
                 self.visible_until = Instant::now();
             }
-            Show => {}
+            Show | Web | Navigate(_) | Type(_) | Tap(..) => {}
             Browser => {
                 self.browsing = !self.browsing;
                 self.cursor = self.current;
@@ -250,6 +255,104 @@ impl Panel {
             }
         }
     }
+    pub fn web_click(&self, hit: Option<[f32; 2]>) -> Option<Action> {
+        let pt = hit?;
+        if let Some((_, action)) = self.hits.iter().find(|(area, _)| area.has(pt)) {
+            return Some(*action);
+        }
+        // The cinema screen is 13.4 x 7.5375 m, centered 43 cm above eye level.
+        let u = pt[0] / 1340. + 0.5;
+        let v = (pt[1] + 43.) / 753.75 + 0.5;
+        if (0.0..1.).contains(&u) && (0.0..1.).contains(&v) {
+            Some(Action::Tap((u * 1280.) as i32, (v * 720.) as i32))
+        } else {
+            None
+        }
+    }
+    pub fn web_paint(
+        &mut self,
+        rays: [Option<[f32; 2]>; 2],
+        keys: bool,
+        shift: bool,
+        message: Option<&str>,
+    ) {
+        use Action::*;
+        self.rays = rays;
+        self.hits.clear();
+        self.mesh.0.clear();
+        if let Some(text) = message {
+            self.text(text, Rect(0., -43., 1100., 72.), 34., PAPER, 1);
+        }
+        self.rect(Rect(0., 381., 1340., 82.), INK, 0);
+        for (i, (name, command)) in [
+            ("Home", "home"),
+            ("Back", "back"),
+            ("Forward", "forward"),
+            ("Reload", "reload"),
+            ("Up", "up"),
+            ("Down", "down"),
+            ("Keyboard", "keys"),
+            ("Browser", "external"),
+            ("Local", "local"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            self.button(
+                Rect((i as f32 - 4.) * 147., 381., 139., 61.),
+                name,
+                if command == "local" {
+                    Web
+                } else {
+                    Navigate(command)
+                },
+                command == "local" || command == "keys" && keys,
+            );
+        }
+        if keys {
+            self.rect(Rect(0., 150., 1010., 356.), INK, 0);
+            // Absorb taps in the gaps so they cannot activate the page underneath.
+            let rows = if shift {
+                ["!=#$%^&*()", "QWERTYUIOP", "ASDFGHJKL:", "ZXCVBNM_?+"]
+            } else {
+                ["1234567890", "qwertyuiop", "asdfghjkl/", "zxcvbnm.-@"]
+            };
+            for (i, row) in rows.iter().enumerate() {
+                for (j, c) in row.chars().enumerate() {
+                    self.button(
+                        Rect((j as f32 - 4.5) * 98., 16. + 67. * i as f32, 90., 59.),
+                        &c.to_string(),
+                        Type(c),
+                        false,
+                    );
+                }
+            }
+            for (i, (name, cmd)) in [
+                ("Shift", "shift"),
+                ("Space", "space"),
+                ("Delete", "delete"),
+                ("Enter", "enter"),
+                ("Done", "keys"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                self.button(
+                    Rect((i as f32 - 2.) * 196., 284., 188., 59.),
+                    name,
+                    Navigate(cmd),
+                    cmd == "shift" && shift || cmd == "keys",
+                );
+            }
+            self.hits.push((Rect(0., 150., 1010., 356.), Show));
+        }
+        for [x, y] in rays.into_iter().flatten() {
+            if x.abs() < 680. && y.abs() < 430. {
+                self.rect(Rect(x, y, 15., 15.), INK, 5);
+                self.rect(Rect(x, y, 9., 9.), GOLD, 6);
+            }
+        }
+    }
     fn transport(&mut self, movie: &Movie, has_track: bool) {
         use Action::*;
         self.rect(Rect(0., 268., 1280., 216.), INK, 0);
@@ -268,7 +371,7 @@ impl Panel {
             GOLD,
             1,
         );
-        self.text("PICOCINEMA", Rect(525., 196., 175., 34.), 16., DIM, 1);
+        self.button(Rect(520., 193., 205., 46.), "Web Theater", Web, true);
         self.text(
             &stamp(self.now),
             Rect(-554., 244., 129., 40.),
@@ -447,7 +550,7 @@ mod tests {
         }
         let track = Captions::load(&films[0]);
         p.duration = 24_000_000;
-        let rays = [point(openxr::Posef::IDENTITY), None];
+        let rays = [point(openxr::Posef::IDENTITY, false), None];
         assert_eq!(rays[0], Some([0., 0.]));
         p.paint(&films, &track, rays);
         assert_eq!(p.click(Some([0., 246.])), Seek(12_000_000));
@@ -465,6 +568,21 @@ mod tests {
         assert!(p.playing());
         p.act(Hide, 6);
         assert!(!p.visible());
+    }
+    #[test]
+    fn web_targets() {
+        let mut p = Panel::new(0);
+        p.paint(&[demo()], &Captions::default(), [None; 2]);
+        assert_eq!(p.click(Some([520., 193.])), Web);
+        p.web_paint([None; 2], false, false, None);
+        assert_eq!(p.web_click(Some([0., -43.])), Some(Tap(640, 360)));
+        assert_eq!(p.web_click(Some([670., -43.])), None);
+        assert_eq!(p.web_click(Some([-588., 381.])), Some(Navigate("home")));
+        assert_eq!(p.web_click(Some([588., 381.])), Some(Web));
+        p.web_paint([None; 2], true, true, None);
+        assert_eq!(p.web_click(Some([-441., 83.])), Some(Type('Q')));
+        assert_eq!(p.web_click(Some([0., 83.])), Some(Show));
+        assert!(p.mesh.0.len() < 4096);
     }
     #[test]
     fn transport_state() {

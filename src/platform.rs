@@ -5,7 +5,7 @@ use jni::{
     objects::{JObject, JValue},
     JNIEnv, JavaVM,
 };
-fn with_activity<T>(
+pub(crate) fn with_activity<T>(
     app: &AndroidApp,
     call: impl FnOnce(&mut JNIEnv, &JObject) -> Result<T>,
 ) -> Option<T> {

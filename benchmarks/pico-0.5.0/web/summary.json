@@ -1,0 +1,15 @@
+{
+  "scene": "WebView / Orbit / muted / 1280x720",
+  "apk_sha256": "43dafedbeea26656fe8caf39e8ec2b1dd10097825b2056b91805fdd4a3e4833c",
+  "intervals": 7200,
+  "seconds": 120.004,
+  "submission_hz": 59.998,
+  "p50_ms": 16.668,
+  "p95_ms": 17.151,
+  "p99_ms": 17.583,
+  "peak_ms": 25.497,
+  "over25": 1,
+  "web_image_changes": 4305,
+  "cli_app_fps_samples": 0,
+  "cli_verdict": "FAIL"
+}
