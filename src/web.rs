@@ -1,7 +1,7 @@
 //! A private Android display produces RGBA buffers. One worker waits for
 //! producer fences and the XR thread only ever takes the latest ready image.
 use crate::{
-    panel::Action,
+    panel::{Action, WEB_HEIGHT, WEB_SCALE, WEB_WIDTH},
     platform::with_activity,
     playback::{Frame, Layout},
     surface::Reader,
@@ -33,7 +33,7 @@ pub struct Web {
 }
 impl Web {
     pub fn open(app: &AndroidApp) -> Result<Self> {
-        let reader = Reader::web(1280, 720)?;
+        let reader = Reader::web(WEB_WIDTH, WEB_HEIGHT)?;
         let bridge = with_activity(app, |env, act| {
             let loader = env
                 .call_method(act, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
@@ -60,8 +60,14 @@ impl Web {
             }
             let obj = env.new_object(
                 class,
-                "(Landroid/app/Activity;Landroid/view/Surface;)V",
-                &[JValue::Object(act), JValue::Object(&surface)],
+                "(Landroid/app/Activity;Landroid/view/Surface;III)V",
+                &[
+                    JValue::Object(act),
+                    JValue::Object(&surface),
+                    JValue::Int(WEB_WIDTH),
+                    JValue::Int(WEB_HEIGHT),
+                    JValue::Int(WEB_SCALE),
+                ],
             )?;
             env.new_global_ref(obj)
         })
@@ -94,8 +100,8 @@ impl Web {
                                 picture: Some(picture),
                                 serial,
                                 layout: Layout {
-                                    width: 1280,
-                                    height: 720,
+                                    width: WEB_WIDTH as usize,
+                                    height: WEB_HEIGHT as usize,
                                     full: true,
                                     ..Default::default()
                                 },

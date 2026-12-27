@@ -42,12 +42,12 @@ public final class WebBridge {
     private boolean closed;
     public volatile boolean failed;
 
-    public WebBridge(Activity activity, Surface surface) {
+    public WebBridge(Activity activity, Surface surface, int width, int height, int scale) {
         this.activity = activity;
         this.surface = surface;
         activity.runOnUiThread(() -> {
             try {
-                open();
+                open(width, height, scale);
             } catch (RuntimeException e) {
                 Log.e(TAG, "Web display initialization", e);
                 failed = true;
@@ -56,9 +56,10 @@ public final class WebBridge {
         });
     }
 
-    private void open() {
+    private void open(int width, int height, int scale) {
         DisplayManager dm = activity.getSystemService(DisplayManager.class);
-        display = dm.createVirtualDisplay("PicoCinema Web", 1280, 720, 160, surface,
+        display = dm.createVirtualDisplay("PicoCinema Web", width, height,
+                android.util.DisplayMetrics.DENSITY_DEFAULT * scale, surface,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY |
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION);
         if (display == null) throw new IllegalStateException("No private display");
@@ -73,7 +74,7 @@ public final class WebBridge {
         origin = new TextView(root.getContext());
         origin.setBackgroundColor(0xff141421);
         origin.setTextColor(0xffffce90);
-        origin.setPadding(20, 4, 20, 4);
+        origin.setPadding(20 * scale, 4 * scale, 20 * scale, 4 * scale);
         origin.setTextSize(20);
         origin.setSingleLine();
         origin.setVisibility(View.GONE);
@@ -179,7 +180,14 @@ public final class WebBridge {
         }
         @Override public void onPageFinished(WebView view, String url) {
             if (HOME.equals(url)) Log.i(TAG, "Web home ready");
-            else if (DEMO.equals(url)) Log.i(TAG, "Web demo ready");
+            else if (DEMO.equals(url)) {
+                Log.i(TAG, "Web demo ready");
+                // Only sample the bundled page. Verify CSS layout and the physical
+                // view independently of the video resolution and imported buffer.
+                view.evaluateJavascript("[innerWidth,innerHeight,devicePixelRatio]", metrics ->
+                        Log.i(TAG, "Web demo view=" + view.getWidth() + "x" + view.getHeight()
+                                + " cssWidthHeightDpr=" + metrics));
+            }
         }
         @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
             if (req.isForMainFrame()) {

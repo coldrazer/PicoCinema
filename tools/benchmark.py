@@ -12,6 +12,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("serial")
 parser.add_argument("case", choices=["2160p24", "1080p30", "720p24", "paused", "web"])
 parser.add_argument("out", type=Path)
+parser.add_argument("--apk", type=Path, default=Path("app/build/outputs/apk/debug/app-debug.apk"))
+parser.add_argument("--web-size", choices=["720p", "2160p"], default="2160p",
+                    help="Expected display buffer, use 720p for v0.5.0")
 args = parser.parse_args()
 out = args.out / args.case
 out.mkdir(exist_ok=False, parents=True)
@@ -37,7 +40,7 @@ def pico(*args):
 
 assert shell("getprop ro.boot.qemu") == "1"
 assert shell("pm path com.pico.xr.openxr_runtime").startswith("package:")
-apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+apk = args.apk
 digest = hashlib.sha256(apk.read_bytes()).hexdigest()
 assert shell("pm path " + pkg + " | cut -d: -f2 | xargs sha256sum").split()[0] == digest
 clip = f"/sdcard/Android/data/{pkg}/files/movie.mp4"
@@ -161,7 +164,11 @@ if args.case == "web":
     assert "CAPTURE_READY n=7200 web=true" in log
     assert "Web Theater closed" not in log and "Web display:" not in log
     assert log.count("Web demo midpoint") >= 4 and log.count("Web demo loop") >= 4
-    assert "AHB [1280, 720] R8G8B8A8_UNORM" in log
+    width, height = (3840, 2160) if args.web_size == "2160p" else (1280, 720)
+    assert f"AHB [{width}, {height}] R8G8B8A8_UNORM" in log, "Wrong WebView Vulkan import"
+    if args.web_size == "2160p":
+        assert "Web demo view=3840x2160 cssWidthHeightDpr=[1280,720,3]" in log
+    assert "Web demo error" not in log
     assert all(r["ahb"] == "true" and r["host_video_bytes"] == "0" for r in rows)
     # Serials represent WebView display images, not decoded movie frames.
     serials = [int(r["video_serial"]) for r in rows]
@@ -171,7 +178,7 @@ if args.case == "web":
     assert dt[0] > 0
     perf = json.loads((out / "pico.json").read_text())
     summary = {
-        "scene": "WebView / Orbit / muted / 1280x720",
+        "scene": f"WebView / Orbit / muted / {width}x{height}",
         "apk_sha256": digest,
         "intervals": len(dt),
         "seconds": round(sum(dt) / 1000, 3),

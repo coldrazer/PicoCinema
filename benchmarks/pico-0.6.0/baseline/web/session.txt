@@ -1,0 +1,50 @@
+--------- beginning of main
+12-26 16:09:40.405  4717  4736 I PicoCinema: picocinema::app: PicoCinema starting
+12-26 16:09:40.458  4717  4736 I PicoCinema: picocinema::app: OpenXR Vulkan1=true Vulkan2=true Android=true
+12-26 16:09:40.484  4717  4736 I PicoCinema: picocinema::app: runtime InstanceProperties { runtime_version: 0.1.0, runtime_name: "Pico XRRuntime()" } system SystemProperties { system_id: SystemId(1), vendor_id: 42, system_name: "swan_oversea", graphics_properties: SystemGraphicsProperties { max_swapchain_image_height: 16384, max_swapchain_image_width: 16384, max_layer_count: 16 }, tracking_properties: SystemTrackingProperties { orientation_tracking: true, position_tracking: true } }
+12-26 16:09:40.484  4717  4736 I PicoCinema: picocinema::gpu: XR graphics requirements Requirements { min_api_version_supported: 1.0.0, max_api_version_supported: 1023.1023.1023 }
+12-26 16:09:40.486  4717  4736 I PicoCinema: picocinema::gpu: GPU "Apple M5 Ultra" Vulkan 1.2 timestamp_bits=64 ns_per_tick=1
+12-26 16:09:40.486  4717  4736 I PicoCinema: picocinema::gpu: Hardware buffer import available=true
+12-26 16:09:40.492  4717  4736 I PicoCinema: picocinema::app: Stereo 1920x1920 per eye R8G8B8A8_SRGB blend=OPAQUE
+12-26 16:09:40.516  4717  4736 I PicoCinema: picocinema::app: Library titles=2
+12-26 16:09:40.516  4717  4756 I PicoCinema: picocinema::media: LOAD index=0 target=0 cues=5
+12-26 16:09:40.516  4717  4736 I PicoCinema: picocinema::platform: Requested Android display priority -4
+12-26 16:09:40.516  4717  4756 I PicoCinema: picocinema::media: Source bundled orbit.mp4
+12-26 16:09:40.516  4717  4736 I PicoCinema: picocinema::app: Session IDLE
+12-26 16:09:40.516  4717  4736 I PicoCinema: picocinema::app: Session READY
+12-26 16:09:40.518  4717  4736 I PicoCinema: picocinema::app: Session SYNCHRONIZED
+12-26 16:09:40.518  4717  4736 I PicoCinema: picocinema::app: Session VISIBLE
+12-26 16:09:40.518  4717  4736 I PicoCinema: picocinema::app: Session FOCUSED
+12-26 16:09:40.534  4717  4756 I PicoCinema: picocinema::media: Decoder video/avc c2.goldfish.h264.decoder
+12-26 16:09:40.534  4717  4756 I PicoCinema: picocinema::media: VIDEO 1280x720 surface=true
+12-26 16:09:40.566  4717  4756 I PicoCinema: picocinema::media: Decoder audio/mp4a-latm c2.android.aac.decoder
+12-26 16:09:40.569  4717  4756 I PicoCinema: picocinema::media: Duration 24000000 us
+12-26 16:09:40.569  4717  4756 I PicoCinema: picocinema::media: Playing true
+12-26 16:09:40.614  4717  4756 I PicoCinema: picocinema::media: Output android._color-format: int32(2135033992), android._video-scaling: int32(1), rotation-degrees: int32(0), color-standard: int32(1), color-range: int32(2), color-transfer: int32(3), sar-height: int32(1), sar-width: int32(1), crop: Rect(0, 0, 1279, 719), width: int32(1280), height: int32(720), max-height: int32(720), max-width: int32(1280), mime: string(video/raw), android._dataspace: int32(260), color-format: int32(2130708361), android._c2-buffer-pixel-format: int32(35)}
+12-26 16:09:40.623  4717  4756 I PicoCinema: picocinema::media: PRESENT index=0 target=0 pts=0 active=true disposable=0
+12-26 16:09:40.628  4717  4736 I PicoCinema: picocinema::gpu::import: AHB [1280, 720] UNDEFINED external=842093913 model=YCBCR_709 range=ITU_NARROW features=SAMPLED_IMAGE | COLOR_ATTACHMENT | TRANSFER_SRC | TRANSFER_DST | MIDPOINT_CHROMA_SAMPLES
+12-26 16:09:40.637  4717  4756 I PicoCinema: picocinema::media: Output aac-drc-album-mode: int32(0), aac-drc-boost-level: int32(127), aac-drc-cut-level: int32(127), aac-drc-effect-type: int32(3), aac-drc-output-loudness: int32(-1), aac-encoded-target-level: int32(-1), aac-max-output-channel_count: int32(8), aac-target-ref-level: int32(64), channel-count: int32(2), channel-mask: int32(12), max-output-channel-count: int32(8), mime: string(audio/raw), sample-rate: int32(48000), encoder-delay: int32(1024), encoder-padding: int32(0), android._config-pcm-encoding: int32(2)}
+12-26 16:09:40.656  4717  4756 I PicoCinema: picocinema::media: AAudio rate=48000 channels=2 buffer=3462 first_pts=0
+12-26 16:09:44.575  4717  4736 I PicoCinema: picocinema::web: Web Theater opened
+12-26 16:09:44.578  4717  4756 I PicoCinema: picocinema::media: Playing false
+12-26 16:09:44.657  4717  4736 I PicoCinema: picocinema::gpu::import: AHB [1280, 720] R8G8B8A8_UNORM external=0 model=RGB_IDENTITY range=ITU_NARROW features=SAMPLED_IMAGE | COLOR_ATTACHMENT | TRANSFER_SRC | TRANSFER_DST | MIDPOINT_CHROMA_SAMPLES
+12-26 16:09:44.825  4717  4717 I PicoCinema: Web home ready
+12-26 16:09:44.936  4717  4717 I PicoCinema: Web demo ready
+12-26 16:09:45.137  4717  4717 I PicoCinema: Web demo playing
+12-26 16:09:45.342  4717  4736 I PicoCinema: picocinema::app: Capture reset
+12-26 16:09:57.340  4717  4717 I PicoCinema: Web demo midpoint
+12-26 16:10:09.337  4717  4717 I PicoCinema: Web demo loop
+12-26 16:10:09.337  4717  4717 I PicoCinema: Web demo playing
+12-26 16:10:21.543  4717  4717 I PicoCinema: Web demo midpoint
+12-26 16:10:33.540  4717  4717 I PicoCinema: Web demo loop
+12-26 16:10:33.540  4717  4717 I PicoCinema: Web demo playing
+12-26 16:10:45.747  4717  4717 I PicoCinema: Web demo midpoint
+12-26 16:10:57.742  4717  4717 I PicoCinema: Web demo loop
+12-26 16:10:57.742  4717  4717 I PicoCinema: Web demo playing
+12-26 16:11:09.950  4717  4717 I PicoCinema: Web demo midpoint
+12-26 16:11:21.943  4717  4717 I PicoCinema: Web demo loop
+12-26 16:11:21.943  4717  4717 I PicoCinema: Web demo playing
+12-26 16:11:34.153  4717  4717 I PicoCinema: Web demo midpoint
+12-26 16:11:46.143  4717  4717 I PicoCinema: Web demo loop
+12-26 16:11:46.143  4717  4717 I PicoCinema: Web demo playing
+12-26 16:11:48.398  4717  5806 I PicoCinema: picocinema::capture: CAPTURE_READY n=7200 web=true

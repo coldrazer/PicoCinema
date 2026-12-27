@@ -2,7 +2,7 @@
 
 PicoCinema can show a web page on the same 13.4 m screen as a local film. The Rust renderer and controls stay active while Android WebView handles the site. A separate **Browser** button opens the current website in the headset browser.
 
-[Interactive report](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Download v0.5.0](https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0)
+[New 4K comparison](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Download v0.5.0](https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0)
 
 ## PICO Emulator results
 
@@ -49,6 +49,8 @@ The APK requests Internet access. The dashboard and Orbit are packaged with the 
 A [platform bridge](../../app/src/main/java/dev/coldrazer/picocinema/WebBridge.java) creates a private, own-content-only Android display. [Rust](../../src/web.rs) waits for display buffers on a worker and imports the latest ready RGBA image through the existing Vulkan hardware-buffer path. The WebView display is 1280 × 720. Local 4K support is independent. Devices without compatible Vulkan hardware-buffer import can continue using the local player.
 
 ## Reproduce
+
+Run these commands from the v0.5.0 tag.
 
 Install the matching debug build on a centered PICO Emulator. Use the bundled Orbit startup title. The benchmark refuses a different installed APK, a physical device or a replacement startup clip. Run from the repository root with ADB and PICO CLI on PATH. Use an empty output directory for each run.
 

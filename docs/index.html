@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PicoCinema · Web Theater for PICO</title>
-  <meta name="description" content="Play web video and local movies in a VR auditorium. Download PicoCinema v0.5.0 for PICO, view emulator screenshots and explore OpenXR frame timings.">
+  <meta name="description" content="Play web video and local movies in a VR auditorium. Download PicoCinema v0.6.0 for PICO, view emulator screenshots and explore OpenXR frame timings.">
   <meta name="theme-color" content="#090814">
   <meta property="og:title" content="PicoCinema · Web Theater for PICO">
   <meta property="og:description" content="Explore Web Theater, local 4K playback and new PICO Emulator measurements.">
@@ -12,26 +12,26 @@
   <meta property="og:image:alt" content="PicoCinema, a ringed planet above a red velvet auditorium">
   <link rel="icon" href="media/icon.svg">
   <link rel="preload" href="media/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="cinema.css?v=0.5.0-2">
+  <link rel="stylesheet" href="cinema.css?v=0.6.0">
 </head>
 <body>
   <header><img src="media/picocinema.webp" width="2172" height="724" alt="PicoCinema" fetchpriority="high"></header>
   <main>
     <section class="feature" aria-labelledby="hero">
       <div class="copy">
-        <div class="eyebrow">PICO headsets &nbsp; / &nbsp; v0.5.0</div>
+        <div class="eyebrow">PICO headsets &nbsp; / &nbsp; v0.6.0</div>
         <h1 id="hero">Web Theater</h1>
-        <p>Open a web video on a 13.4-meter screen. Switch back to your local movies in up to 4K without losing your place.</p>
+        <p>Browse on a 13.4-meter cinema screen with native 4K web rendering. Switch back to your local movie without losing your place.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk">
+          <a class="download" href="https://github.com/coldrazer/PicoCinema/releases/download/v0.6.0/PicoCinema-0.6.0-debug.apk">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M2 16v4q0 2 2 2h16q2 0 2-2v-4"/></svg>Download APK
           </a>
           <a href="https://github.com/coldrazer/PicoCinema#quick-start">Install guide ↗</a>
         </div>
-        <div class="version"><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">ARM64 · Debug · 19.67 MiB</a><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk.sha256">SHA-256</a></div>
+        <div class="version"><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.6.0">ARM64 · Debug · 15.91 MiB</a><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.6.0/PicoCinema-0.6.0-debug.apk.sha256">SHA-256</a></div>
       </div>
       <div class="gallery" aria-label="Trailer and PICO Emulator screenshots" role="group">
-        <a id="trailer" href="https://youtu.be/VB3oFYQYJ1w" aria-haspopup="dialog" aria-label="Watch the PicoCinema trailer on YouTube, 45 seconds">
+        <a id="trailer" href="https://youtu.be/VB3oFYQYJ1w" aria-haspopup="dialog" aria-label="Watch the PicoCinema v0.5.0 trailer on YouTube, 45 seconds">
           <img width="1440" height="810" src="media/trailer.webp" alt="Orbit on the screen above rows of red velvet seats" fetchpriority="high">
           <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>Watch trailer</span>
           <time datetime="PT45S">0:45</time>
@@ -49,20 +49,20 @@
       </div>
     </section>
     <section class="performance" aria-labelledby="bench">
-      <div class="eyebrow">PICO Emulator 6.3.2 &nbsp; / &nbsp; 720p WebView</div>
-      <h2 id="bench">Two minutes in Web Theater</h2>
+      <div class="eyebrow">PICO Emulator 6.3.2 &nbsp; / &nbsp; 3840 × 2160 WebView</div>
+      <h2 id="bench">Web Theater at 4K</h2>
       <dl>
         <div><dt>Submissions</dt><dd>7,200</dd></div>
-        <div><dt>Submission rate</dt><dd>59.998 <small>Hz</small></dd></div>
-        <div><dt>P99 interval</dt><dd>17.583 <small>ms</small></dd></div>
+        <div><dt>Submission rate</dt><dd>59.999 <small>Hz</small></dd></div>
+        <div><dt>P99 interval</dt><dd>17.968 <small>ms</small></dd></div>
         <div><dt>Over 25 ms</dt><dd>1</dd></div>
       </dl>
-      <p>The bundled Orbit video looped five times. These measurements track OpenXR submissions. PICO CLI returned FAIL (SPR) and recorded no app FPS samples.</p>
-      <a class="link" href="web-theater.html">Explore the timing trace →</a>
+      <p>With nine times as many web pixels, the P99 submission interval changed from 17.539 to 17.968 ms (+2.4%). Both builds played the same 720p clip. PICO CLI reported FAIL (SPR) and supplied no app FPS readings.</p>
+      <a class="link" href="web-theater.html">Compare 720p and 4K →</a>
     </section>
     <section class="how" aria-label="Playback options">
       <article><h2>On the cinema screen</h2>
-        <p>Select <b>Web Theater</b> above the timeline. Enter an HTTPS address with the VR keyboard or try Orbit offline. YouTube and Plex pages loaded in testing. A remote MP4 played to the end.</p>
+        <p>Select <b>Web Theater</b> above the timeline. Enter an HTTPS address with the VR keyboard or try Orbit offline. The web surface is 4K. Streaming quality depends on the site and your connection.</p>
         <a class="link" id="watch" href="media/preview.mp4" aria-haspopup="dialog">▶ &nbsp; Local player preview</a>
       </article>
       <article><h2>In PICO Browser</h2>
@@ -89,7 +89,7 @@
   </footer>
   <dialog id="screening" aria-label="PicoCinema trailer">
     <div class="title">
-      <a href="https://youtu.be/VB3oFYQYJ1w" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+      <a href="https://youtu.be/VB3oFYQYJ1w" target="_blank" rel="noopener">v0.5.0 · Watch on YouTube ↗</a>
       <button aria-label="Close trailer" autofocus>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
       </button>

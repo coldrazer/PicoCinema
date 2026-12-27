@@ -6,3 +6,4 @@ gradlew text eol=lf
 benchmarks/pico-*/** -text -whitespace
 
 docs/benchmarks.html linguist-generated=true -diff
+docs/media/web-runs.js linguist-generated=true -diff

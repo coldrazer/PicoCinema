@@ -1,6 +1,8 @@
 # PicoCinema benchmarks
 
-**[Web Theater · 0.5.0](pico-0.5.0/README.md)** · [Interactive trace](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Raw intervals](pico-0.5.0/web/frames.csv)
+**[4K Web Theater · v0.6.0 vs v0.5.0](pico-0.6.0/README.md)** · [Interactive comparison](https://coldrazer.github.io/PicoCinema/web-theater.html) · [4K trace](pico-0.6.0/web/frames.csv) · [720p trace](pico-0.6.0/baseline/web/frames.csv)
+
+[Original v0.5.0 measurements and compatibility](pico-0.5.0/README.md)
 
 ## Local playback · 0.4.1 · Frame pacing and 4K seeking
 

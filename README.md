@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk">Download v0.5.0 APK</a></strong>
+  <strong><a href="https://github.com/coldrazer/PicoCinema/releases/download/v0.6.0/PicoCinema-0.6.0-debug.apk">Download v0.6.0 APK</a></strong>
   &nbsp; · &nbsp; <a href="https://youtu.be/VB3oFYQYJ1w">Watch the trailer</a>
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="https://coldrazer.github.io/PicoCinema/web-theater.html">Benchmarks</a>
@@ -16,26 +16,28 @@
 </p>
 
 <p align="center">
-  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.5.0">v0.5.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 19.67 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
+  <sub><a href="https://github.com/coldrazer/PicoCinema/releases/tag/v0.6.0">v0.6.0</a> &nbsp; / &nbsp; Android ARM64 &nbsp; / &nbsp; 15.91 MiB &nbsp; / &nbsp; Debug build &nbsp; / &nbsp; <a href="LICENSE">Apache 2.0</a></sub>
 </p>
 
 ## Watch the trailer
 
 [![Play the PicoCinema Web Theater trailer on YouTube](docs/media/trailer.webp)](https://youtu.be/VB3oFYQYJ1w)
 
-[**▶ Watch on YouTube**](https://youtu.be/VB3oFYQYJ1w) · 45 seconds · Recorded in the PICO Emulator
+[**▶ Watch on YouTube**](https://youtu.be/VB3oFYQYJ1w) · 45 seconds · Recorded in the PICO Emulator with v0.5.0
 
 Step inside the auditorium, type a web address with the VR keyboard and switch back to a local movie with subtitles.
 
 ## Web Theater
 
+**Native 4K web rendering** · PicoCinema draws Android WebView into a 3840 × 2160 Vulkan texture. The keyboard and dashboard keep their familiar size. The video quality a site delivers depends on the service and connection. The emulator still renders 1920 × 1920 per eye.
+
 Select **Web Theater** above the local timeline or press **W**. Your movie pauses while you browse. Point either controller at a link and pull the trigger to open it on the auditorium screen.
 
-[![Web Theater dashboard in the PICO Emulator](docs/media/web-home.webp)](benchmarks/pico-0.5.0/web-controls/home.png)
+[![Web Theater dashboard in the PICO Emulator](docs/media/web-home.webp)](benchmarks/pico-0.6.0/web-controls/home.png)
 
 | Enter a web address | Watch a web video |
 |:---|:---|
-| [![VR keyboard](docs/media/web-keyboard.webp)](benchmarks/pico-0.5.0/web-controls/keyboard.png) | [![Orbit playing in WebView](docs/media/web-orbit.webp)](benchmarks/pico-0.5.0/web-controls/orbit.png) |
+| [![VR keyboard](docs/media/web-keyboard.webp)](benchmarks/pico-0.6.0/web-controls/keyboard.png) | [![Orbit playing in WebView](docs/media/web-orbit.webp)](benchmarks/pico-0.6.0/web-controls/orbit.png) |
 | Select the address field, choose **Keyboard**, enter a domain or HTTPS URL and select **Enter**. | Choose **Orbit** to try the offline HTML video. Tap the picture to unmute or seek. |
 
 **Inside the auditorium** · YouTube and Plex pages loaded in the PICO Emulator. A remote HTTPS MP4 played to the end. We did not test playback from a signed-in service.
@@ -63,13 +65,13 @@ Take a seat ten meters from a 13.4-meter screen. Light from the film spills acro
 
 ## Quick start
 
-Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.5.0/PicoCinema-0.5.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
+Download the [debug-signed APK](https://github.com/coldrazer/PicoCinema/releases/download/v0.6.0/PicoCinema-0.6.0-debug.apk) and [SHA-256 checksum](https://github.com/coldrazer/PicoCinema/releases/download/v0.6.0/PicoCinema-0.6.0-debug.apk.sha256). Use an ARM64 PICO environment with OpenXR and Vulkan 1.1. This build has been tested in the PICO Emulator. Physical headset testing is pending.
 
 From the download folder, run these commands with Android Platform Tools installed. Replace `emulator-5554` with the serial shown by `adb devices`.
 
 ```sh
 adb devices
-adb -s emulator-5554 install -r PicoCinema-0.5.0-debug.apk
+adb -s emulator-5554 install -r PicoCinema-0.6.0-debug.apk
 ```
 
 Open **PicoCinema** from the launcher. The included short *Orbit* starts automatically on a fresh install. The controls appear for five seconds and stay open when paused. Pull the trigger over the picture to pause and show them again.
@@ -116,17 +118,20 @@ Aim either controller at the panel and pull the trigger to select. The gold dot 
 
 ## PICO Emulator benchmarks
 
-### Web Theater · v0.5.0
+### Web Theater · v0.5.0 vs v0.6.0
 
-The bundled *Orbit* clip completed five loops in a 1280 × 720 WebView. The app timed 7,200 consecutive OpenXR submissions over 120.004 seconds on PICO Emulator 6.3.2.
+Each build played the same muted 720p *Orbit* clip in the PICO Emulator. The app timed 7,200 OpenXR submissions per build after warm-up.
 
-| Submission rate | Median | P95 | P99 | Longest | Over 25 ms |
-|---:|---:|---:|---:|---:|---:|
-| 59.998 Hz | 16.668 ms | 17.151 ms | 17.583 ms | 25.497 ms | 1 |
+| Web surface | Rate | Median | P95 | P99 | Longest | Over 25 ms |
+|:---|---:|---:|---:|---:|---:|---:|
+| v0.5.0 · 720p | 59.999 Hz | 16.667 ms | 17.135 ms | 17.539 ms | 20.248 ms | 0 |
+| v0.6.0 · 4K | 59.999 Hz | 16.669 ms | 17.432 ms | 17.968 ms | 26.007 ms | 1 |
 
-**PICO CLI returned FAIL (SPR)** with no app FPS samples. The times above measure OpenXR submissions. Displayed app FPS and streaming performance on a physical headset remain unverified.
+With nine times as many web pixels, the P99 submission interval changed from 17.539 to 17.968 ms (+2.4%). Over a separate 20-second 4K H.264 test, WebView reported 0 dropped frames out of 481 on v0.5.0 and 0 out of 480 on v0.6.0.
 
-[Explore the timing trace](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Method](benchmarks/pico-0.5.0/README.md) · [Raw CSV](benchmarks/pico-0.5.0/web/frames.csv) · [PICO CLI output](benchmarks/pico-0.5.0/web/pico.json)
+**PICO CLI returned FAIL (SPR)** on both builds and provided no app FPS samples. OpenXR submission timing cannot establish displayed FPS or physical headset performance.
+
+[Interactive comparison](https://coldrazer.github.io/PicoCinema/web-theater.html) · [Method and raw data](benchmarks/pico-0.6.0/README.md) · [Original v0.5.0 results](benchmarks/pico-0.5.0/README.md)
 
 ### Local movie benchmarks · v0.3.0 through v0.4.1
 

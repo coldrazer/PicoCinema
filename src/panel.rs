@@ -16,6 +16,12 @@ const DIM: Color = [0.72, 0.72, 0.79];
 const ACTIVE: Color = [0.36, 0.205, 0.225];
 const PAGE: usize = 5;
 const DEPTH: f32 = 8.;
+
+// Keep the dashboard at 1280 × 720 CSS pixels. Android touch events,
+// the virtual display and the Vulkan texture all use physical pixels.
+pub const WEB_SCALE: i32 = 3;
+pub const WEB_WIDTH: i32 = 1280 * WEB_SCALE;
+pub const WEB_HEIGHT: i32 = 720 * WEB_SCALE;
 pub fn point(p: openxr::Posef, screen: bool) -> Option<[f32; 2]> {
     let depth = if screen { 10. } else { DEPTH };
     let q = p.orientation;
@@ -264,7 +270,10 @@ impl Panel {
         let u = pt[0] / 1340. + 0.5;
         let v = (pt[1] + 43.) / 753.75 + 0.5;
         if (0.0..1.).contains(&u) && (0.0..1.).contains(&v) {
-            Some(Action::Tap((u * 1280.) as i32, (v * 720.) as i32))
+            Some(Action::Tap(
+                (u * WEB_WIDTH as f32) as i32,
+                (v * WEB_HEIGHT as f32) as i32,
+            ))
         } else {
             None
         }
@@ -575,7 +584,10 @@ mod tests {
         p.paint(&[demo()], &Captions::default(), [None; 2]);
         assert_eq!(p.click(Some([520., 193.])), Web);
         p.web_paint([None; 2], false, false, None);
-        assert_eq!(p.web_click(Some([0., -43.])), Some(Tap(640, 360)));
+        assert_eq!(p.web_click(Some([0., -43.])), Some(Tap(1920, 1080)));
+        assert_eq!(p.web_click(Some([-670., -419.875])), Some(Tap(0, 0)));
+        assert_eq!(p.web_click(Some([669.9, 333.8])), Some(Tap(3839, 2159)));
+        assert_eq!(p.web_click(Some([0., 333.875])), None);
         assert_eq!(p.web_click(Some([670., -43.])), None);
         assert_eq!(p.web_click(Some([-588., 381.])), Some(Navigate("home")));
         assert_eq!(p.web_click(Some([588., 381.])), Some(Web));
