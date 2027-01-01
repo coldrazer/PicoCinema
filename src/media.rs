@@ -452,6 +452,18 @@ impl Decoder {
         unsafe { check(AMediaCodec_releaseOutputBuffer(self.codec, i, false)) }
     }
 }
+// Android closes a stream for good when headphones are unplugged or the main
+// audio device changes. Only a new stream can continue, so keep this apart from
+// errors in the movie itself.
+#[derive(Debug)]
+struct StreamLost(&'static str, aaudio_result_t);
+impl std::fmt::Display for StreamLost {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "AAudio {} {}", self.0, self.1)
+    }
+}
+impl std::error::Error for StreamLost {}
+
 struct Sound {
     stream: *mut AAudioStream,
     rate: i64,
@@ -490,7 +502,9 @@ impl Sound {
             AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
             let status = AAudioStreamBuilder_openStream(b, &mut stream);
             AAudioStreamBuilder_delete(b);
-            ensure!(status == 0 && !stream.is_null(), "AAudio open {status}");
+            if status != 0 || stream.is_null() {
+                return Err(StreamLost("open", status).into());
+            }
             info!(
                 "AAudio rate={rate} channels={channels} buffer={} first_pts={}",
                 AAudioStream_getBufferSizeInFrames(stream),
@@ -524,7 +538,9 @@ impl Sound {
             self.scaled.as_ptr().cast()
         };
         let n = unsafe { AAudioStream_write(self.stream, pcm, (left.len() / stride) as i32, 0) };
-        ensure!(n >= 0, "AAudio write {n}");
+        if n < 0 {
+            return Err(StreamLost("write", n).into());
+        }
         self.written += n as i64;
         self.partial += n as usize * stride;
         if self.partial == data.len() {
@@ -532,10 +548,10 @@ impl Sound {
             d.release()?;
         }
         if !self.started && self.written > 0 {
-            ensure!(
-                unsafe { AAudioStream_requestStart(self.stream) } == 0,
-                "audio start"
-            );
+            let status = unsafe { AAudioStream_requestStart(self.stream) };
+            if status != 0 {
+                return Err(StreamLost("start", status).into());
+            }
             self.started = true;
         }
         Ok(())
@@ -564,6 +580,61 @@ impl Sound {
         self.first_pts + position.clamp(0, self.written) * 1_000_000 / self.rate
     }
 }
+// Decode and queue a little sound. A new stream starts exactly at the target.
+fn feed(a: &mut Decoder, sound: &mut Option<Sound>, target: i64, volume: u8) -> Result<()> {
+    for _ in 0..4 {
+        if !a.pump(None)? {
+            break;
+        }
+        if sound.is_none() {
+            let mut skip = 0;
+            if target > 0 && a.pts() < target {
+                let rate = i64::from(a.format.int(c"sample-rate", 0));
+                let stride = i64::from(a.format.int(c"channel-count", 0)) * 2;
+                ensure!(
+                    (1..=384000).contains(&rate) && matches!(stride, 2 | 4),
+                    "bad audio format"
+                );
+                let frames = (target.saturating_sub(a.pts()).saturating_mul(rate)) / 1_000_000;
+                skip = frames.saturating_mul(stride) as usize;
+                if skip >= a.bytes()?.len() {
+                    a.release()?;
+                    continue;
+                }
+            }
+            let mut stream = Sound::open(a)?;
+            stream.partial = skip;
+            if target > 0 {
+                stream.first_pts = stream.first_pts.max(target);
+            }
+            *sound = Some(stream);
+        }
+        sound.as_mut().unwrap().write(a, volume)?;
+        if a.output.is_some() {
+            break;
+        }
+    }
+    Ok(())
+}
+// Drop a lost stream and schedule a new one. The picture keeps its decoder.
+fn recover(
+    e: StreamLost,
+    retry: &mut crate::playback::Retry,
+    audio: &mut Option<Decoder>,
+    sound: &mut Option<Sound>,
+    pending_audio: &mut bool,
+) {
+    *sound = None;
+    if let Some(wait) = retry.after(Instant::now()) {
+        log::warn!("{e}. Reopening the audio stream");
+        thread::sleep(wait);
+        *pending_audio = audio.is_some();
+    } else {
+        error!("{e}. Continuing without sound");
+        *audio = None;
+        *pending_audio = false;
+    }
+}
 fn play(
     app: &AndroidApp,
     state: &State,
@@ -584,6 +655,7 @@ fn play(
     info!("Duration {duration} us");
     let mut sound: Option<Sound> = None;
     let mut pending_audio = false;
+    let mut retry = crate::playback::Retry::default();
     let mut serial = *sequence;
     let mut loops = 0;
     let mut active = false;
@@ -630,7 +702,11 @@ fn play(
                         AAudioStream_requestPause(a.stream)
                     }
                 };
-                ensure!(result == 0, "AAudio transition {result}");
+                if result != 0 {
+                    let e = StreamLost("transition", result);
+                    recover(e, &mut retry, &mut audio, &mut sound, &mut pending_audio);
+                    target = now;
+                }
             }
             active = playing;
             last = Instant::now();
@@ -667,51 +743,24 @@ fn play(
         if serial == base && target > 0 {
             now = now.max(video.pts());
         }
+        let mut lost = None;
         if let Some(a) = audio.as_mut().filter(|_| active && !pending_audio) {
-            for _ in 0..4 {
-                if !a.pump(None)? {
-                    break;
-                }
-                if sound.is_none() {
-                    let mut skip = 0;
-                    if target > 0 && a.pts() < target {
-                        let rate = i64::from(a.format.int(c"sample-rate", 0));
-                        let stride = i64::from(a.format.int(c"channel-count", 0)) * 2;
-                        ensure!(
-                            (1..=384000).contains(&rate) && matches!(stride, 2 | 4),
-                            "bad audio format"
-                        );
-                        let frames =
-                            (target.saturating_sub(a.pts()).saturating_mul(rate)) / 1_000_000;
-                        skip = frames.saturating_mul(stride) as usize;
-                        if skip >= a.bytes()?.len() {
-                            a.release()?;
-                            continue;
-                        }
-                    }
-                    let mut stream = Sound::open(a)?;
-                    stream.partial = skip;
-                    if target > 0 {
-                        stream.first_pts = stream.first_pts.max(target);
-                    }
-                    sound = Some(stream);
-                }
-                let s = sound.as_mut().unwrap();
-                s.write(a, state.volume.load(Relaxed))?;
-                if a.output.is_some() {
-                    break;
-                }
+            if let Err(e) = feed(a, &mut sound, target, state.volume.load(Relaxed)) {
+                lost = Some(e.downcast::<StreamLost>()?);
             }
+        }
+        if let Some(e) = lost {
+            recover(e, &mut retry, &mut audio, &mut sound, &mut pending_audio);
+            // The new stream starts where the old one stopped.
+            target = now;
         }
         if let Some(s) = &mut sound {
             // Request a drain as soon as the final PCM sample is queued.
             // AAudio timestamps stop being valid in STOPPING, so finish
             // the last buffered fraction on the same monotonic clock.
             if !s.draining && audio.as_ref().is_some_and(|a| a.eos) {
-                ensure!(
-                    unsafe { AAudioStream_requestStop(s.stream) } == 0,
-                    "audio drain"
-                );
+                // A lost stream has nothing left to play, so its error changes nothing.
+                unsafe { AAudioStream_requestStop(s.stream) };
                 s.draining = true;
             }
             if s.draining {

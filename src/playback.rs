@@ -1,4 +1,5 @@
 use anyhow::{ensure, Result};
+use std::time::{Duration, Instant};
 pub const MAX_BYTES: usize = 4096 * 2304 * 3 / 2;
 #[derive(Default, Debug, Clone, Copy)]
 pub struct Layout {
@@ -99,6 +100,46 @@ fn volume_is_bounded() {
         gain(&[0, 128, 255, 127], v, &mut out);
         assert_eq!(out, want)
     }
+}
+
+// Limit how often a lost audio stream is reopened. Unplugging headphones needs
+// one attempt. A device that keeps failing must not stall the picture.
+#[derive(Default)]
+pub struct Retry {
+    count: u32,
+    last: Option<Instant>,
+}
+impl Retry {
+    pub fn after(&mut self, now: Instant) -> Option<Duration> {
+        let quiet = Duration::from_secs(10);
+        if self.last.replace(now).is_some_and(|t| now - t > quiet) {
+            self.count = 0;
+        }
+        self.count += 1;
+        match self.count {
+            1 => Some(Duration::ZERO),
+            2..=6 => Some(Duration::from_millis(200)),
+            _ => None,
+        }
+    }
+}
+#[test]
+fn lost_audio_is_retried_then_abandoned() {
+    let mut r = Retry::default();
+    let mut t = Instant::now();
+    // Separate unplug events each get an immediate new stream.
+    for _ in 0..20 {
+        assert_eq!(r.after(t), Some(Duration::ZERO));
+        t += Duration::from_secs(11);
+    }
+    // A burst of failures is spaced out and then given up.
+    let mut r = Retry::default();
+    let waits: Vec<_> = (0..7).map(|_| r.after(t)).collect();
+    assert_eq!(waits[0], Some(Duration::ZERO));
+    assert!(waits[1..6]
+        .iter()
+        .all(|w| *w == Some(Duration::from_millis(200))));
+    assert_eq!(waits[6], None);
 }
 
 // ITU-T H.264 §7.4.1: nal_ref_idc == 0 identifies non-reference slices.
