@@ -171,6 +171,7 @@ pub struct Renderer<'a> {
     surface: Option<Surface<'a>>,
     models: Buffer<'a>,
     vertices: u32,
+    solid: u32,
     film: Vec<Buffer<'a>>,
     shaders: Vec<vk::ShaderModule>,
     views: Vec<vk::ImageView>,
@@ -224,7 +225,7 @@ impl<'a> Renderer<'a> {
         format: vk::Format,
         images: &[u64],
     ) -> Result<Self> {
-        let vertices = crate::theater::auditorium();
+        let (vertices, solid) = crate::theater::auditorium();
         let film: Vec<_> = images
             .iter()
             .map(|_| Buffer::new(gpu, 4, vk::BufferUsageFlags::STORAGE_BUFFER))
@@ -263,6 +264,7 @@ impl<'a> Renderer<'a> {
             surface: None,
             models,
             vertices: vertices.len() as u32,
+            solid: solid as u32,
             atlas: Atlas::new(gpu, &frames, &film)?,
             film,
             frames,
@@ -342,9 +344,14 @@ impl<'a> Renderer<'a> {
                     .dependencies(&deps),
                 None,
             )?;
-            let (layout, pipe) = r.create_pipeline(None)?;
-            r.layout = layout;
-            r.pipelines.push(pipe);
+            r.layout = d.create_pipeline_layout(
+                &vk::PipelineLayoutCreateInfo::default().set_layouts(&[r.atlas.layout]),
+                None,
+            )?;
+            for room in [true, false] {
+                let pipe = r.create_pipeline(r.layout, false, room)?;
+                r.pipelines.push(pipe);
+            }
             r.pool = d.create_command_pool(
                 &vk::CommandPoolCreateInfo::default()
                     .queue_family_index(gpu.family)
@@ -422,8 +429,14 @@ impl<'a> Renderer<'a> {
                 .is_none_or(|s| s.color != color || !s.compatible(&props))
             {
                 let mut surface = Surface::new(self.gpu, self.fences.len(), &props, color)?;
-                (surface.pipeline_layout, surface.pipeline) =
-                    self.create_pipeline(Some(surface.layout))?;
+                // The cutout pipeline never reads the film. Its layout matches set 0
+                // here, so the two can share bound descriptors.
+                surface.pipeline_layout = self.gpu.device.create_pipeline_layout(
+                    &vk::PipelineLayoutCreateInfo::default()
+                        .set_layouts(&[self.atlas.layout, surface.layout]),
+                    None,
+                )?;
+                surface.pipeline = self.create_pipeline(surface.pipeline_layout, true, true)?;
                 if self.surface.is_some() {
                     self.gpu.device.device_wait_idle()?;
                 }
@@ -436,17 +449,21 @@ impl<'a> Renderer<'a> {
     }
     unsafe fn create_pipeline(
         &mut self,
-        external: Option<vk::DescriptorSetLayout>,
-    ) -> Result<(vk::PipelineLayout, vk::Pipeline)> {
+        layout: vk::PipelineLayout,
+        external: bool,
+        room: bool,
+    ) -> Result<vk::Pipeline> {
         let d = &self.gpu.device;
         let start = self.shaders.len();
         for bytes in [
-            if external.is_some() {
+            if external {
                 include_bytes!(concat!(env!("OUT_DIR"), "/surface.vert.spv")).as_slice()
             } else {
                 include_bytes!(concat!(env!("OUT_DIR"), "/cinema.vert.spv")).as_slice()
             },
-            if external.is_some() {
+            if !room {
+                include_bytes!(concat!(env!("OUT_DIR"), "/cutout.frag.spv")).as_slice()
+            } else if external {
                 include_bytes!(concat!(env!("OUT_DIR"), "/surface.frag.spv")).as_slice()
             } else {
                 include_bytes!(concat!(env!("OUT_DIR"), "/cinema.frag.spv")).as_slice()
@@ -467,12 +484,6 @@ impl<'a> Renderer<'a> {
                     .name(c"main")
             })
             .collect::<Vec<_>>();
-        let mut layouts = vec![self.atlas.layout];
-        layouts.extend(external);
-        let layout = d.create_pipeline_layout(
-            &vk::PipelineLayoutCreateInfo::default().set_layouts(&layouts),
-            None,
-        )?;
         let bindings = [vk::VertexInputBindingDescription::default()
             .binding(0)
             .stride(40)
@@ -533,11 +544,8 @@ impl<'a> Renderer<'a> {
                 .layout(layout)
                 .render_pass(self.pass);
             match d.create_graphics_pipelines(vk::PipelineCache::null(), &[ci], None) {
-                Ok(p) => Ok((layout, p[0])),
-                Err((_, e)) => {
-                    d.destroy_pipeline_layout(layout, None);
-                    Err(e.into())
-                }
+                Ok(p) => Ok(p[0]),
+                Err((_, e)) => Err(e.into()),
             }
         }
     }
@@ -719,7 +727,9 @@ impl<'a> Renderer<'a> {
                     }
                     d.cmd_bind_pipeline(cmd, bind, pipeline);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[self.models.handle], &[0]);
-                    d.cmd_draw(cmd, self.vertices, 1, 0, 0);
+                    d.cmd_draw(cmd, self.solid, 1, 0, 0);
+                    d.cmd_bind_pipeline(cmd, bind, self.pipelines[1]);
+                    d.cmd_draw(cmd, self.vertices - self.solid, 1, self.solid, 0);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[ui.handle], &[16]);
                     d.cmd_draw_indirect(cmd, ui.handle, 0, 1, 16);
                     d.cmd_end_render_pass(cmd);

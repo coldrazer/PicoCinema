@@ -200,7 +200,18 @@ impl Room {
         }
     }
 }
-pub fn auditorium() -> Vec<Vertex> {
+// The shader cuts these kinds out with discard. Everything else is solid.
+fn cutout(v: &Vertex) -> bool {
+    matches!(v.data[2] as i32, 3 | 5..=8)
+}
+// The room with its solid vertices first, and how many of those there are.
+pub fn auditorium() -> (Vec<Vertex>, usize) {
+    let (mut solid, cut): (Vec<_>, Vec<_>) = build().into_iter().partition(|v| !cutout(v));
+    let count = solid.len();
+    solid.extend(cut);
+    (solid, count)
+}
+fn build() -> Vec<Vertex> {
     let mut r = Room::default();
     r.block([0., 0., -10.58], [20., 12., 0.24], INK);
     r.block([0., 0., 7.6], [20., 12., 0.2], STONE);

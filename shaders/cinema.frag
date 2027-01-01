@@ -43,8 +43,12 @@ float grain(){
  p+=dot(p,p.yzx+31.32);
  return fract((p.x+p.y)*p.z)-.5;
 }
+// ROOM draws the solid auditorium. It must never discard, because a discard
+// anywhere in a shader stops the GPU from rejecting hidden pixels early. The
+// panel and lettering have cut-out edges, so they use the other variant.
 void main(){
  vec3 c=color;
+#if ROOM
  if(kind==1)c=film();
  else if(kind==4){
    float u=abs(uv.x*2.-1.), h=uv.y;
@@ -82,7 +86,9 @@ void main(){
    c*=.7+.23*clamp(-world.z*.1,0.,1.);
    c+=vec3(.76,.39,.126)*light;
    c+=bounce*.17*(ceiling+w+stage)+grain()*.013;
- }else if(kind==9||kind==10){
+ }
+#else
+ if(kind==9||kind==10){
    // Signed distance to the control outline in screen pixels.
    vec2 halfSize=.5/max(fwidth(uv),vec2(.00001));
    float radius=min(min(halfSize.x,halfSize.y),kind==10?100.:10.);
@@ -93,5 +99,6 @@ void main(){
    if((kind==5 && (state!=1&&state!=2))||(kind==6 && state!=1)||(kind==7&&state!=2)||(kind==8&&state!=3))discard;
    if(kind!=5 && texture(atlas,uv/vec2(1024.,1280.)).r<.42)discard;
  }
+#endif
  outColor=vec4(s.eye.w>0.5?c:pow(max(c,vec3(0.)),vec3(2.2)),1.);
 }
