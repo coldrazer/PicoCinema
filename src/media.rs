@@ -20,6 +20,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+// Wakes end a wait at once. This only bounds the damage if one is ever missed.
+const IDLE: Duration = Duration::from_millis(250);
+
 #[derive(Clone, Copy)]
 struct Request {
     index: usize,
@@ -28,7 +31,7 @@ struct Request {
 }
 #[derive(Default)]
 pub struct State {
-    pub playing: AtomicBool,
+    playing: AtomicBool,
     pub stop: AtomicBool,
     pub failed: AtomicBool,
     pub clock: AtomicI64,
@@ -94,11 +97,23 @@ impl Player {
                         request = r;
                         break;
                     }
-                    thread::sleep(Duration::from_millis(10));
+                    thread::park_timeout(IDLE);
                 }
             }
         });
         Self(state, Some(handle))
+    }
+    // The media thread parks while it has nothing to do. Every change that it
+    // must notice wakes it. An early wake is kept, so none can be missed.
+    fn wake(&self) {
+        if let Some(h) = &self.1 {
+            h.thread().unpark();
+        }
+    }
+    pub fn play(&self, playing: bool) {
+        if self.0.playing.swap(playing, Relaxed) != playing {
+            self.wake();
+        }
     }
     // Replace pending seeks so a burst of input cannot build up a decode queue.
     pub fn load(&self, index: usize, target: i64) -> u64 {
@@ -110,6 +125,8 @@ impl Player {
             generation,
         });
         self.0.clock.store(target, Relaxed);
+        drop(pending);
+        self.wake();
         generation
     }
     pub fn receive(&self, current: &mut Frame) {
@@ -123,6 +140,7 @@ impl Player {
 impl Drop for Player {
     fn drop(&mut self) {
         self.0.stop.store(true, Relaxed);
+        self.wake();
         if let Some(h) = self.1.take() {
             let _ = h.join();
         }
@@ -485,6 +503,7 @@ struct Sound {
     first_pts: i64,
     started: bool,
     draining: bool,
+    buffered: i64,
     scaled: Vec<i16>,
 }
 impl Drop for Sound {
@@ -517,9 +536,9 @@ impl Sound {
             if status != 0 || stream.is_null() {
                 return Err(StreamLost("open", status).into());
             }
+            let frames = AAudioStream_getBufferSizeInFrames(stream);
             info!(
-                "AAudio rate={rate} channels={channels} buffer={} first_pts={}",
-                AAudioStream_getBufferSizeInFrames(stream),
+                "AAudio rate={rate} channels={channels} buffer={frames} first_pts={}",
                 d.pts()
             );
             Ok(Self {
@@ -530,6 +549,7 @@ impl Sound {
                 written: 0,
                 first_pts: d.pts(),
                 draining: false,
+                buffered: i64::from(frames.max(0)) * 1_000_000 / i64::from(rate),
                 scaled: Vec::new(),
                 started: false,
             })
@@ -745,7 +765,7 @@ fn play(
             info!("Playing {active}");
         }
         if !active && serial != base {
-            thread::sleep(Duration::from_millis(8));
+            thread::park_timeout(IDLE);
             continue;
         }
         if pending_audio && serial != base {
@@ -921,7 +941,12 @@ fn play(
             now = 0;
             last = Instant::now();
         }
-        thread::sleep(Duration::from_millis(2));
+        let ahead = video
+            .output
+            .as_ref()
+            .map(|(_, b)| b.presentationTimeUs - now);
+        let buffered = sound.as_ref().map(|s| s.buffered);
+        thread::park_timeout(crate::playback::rest(ahead, buffered));
     }
     Ok(())
 }

@@ -121,6 +121,42 @@ fn volume_is_bounded() {
     }
 }
 
+// How long the media thread can sleep, in microseconds of media time. With the
+// next picture decoded, sleep until it is due, but come back often enough to
+// keep the audio buffer at least three quarters full.
+pub fn rest(ahead: Option<i64>, buffered: Option<i64>) -> Duration {
+    let limit = buffered.map_or(8000, |b| (b / 4).clamp(1000, 8000));
+    let wait = ahead.map_or(2000, |a| (a - 1500).max(1000));
+    Duration::from_micros(wait.min(limit) as u64)
+}
+#[test]
+fn media_thread_sleeps_until_the_next_picture() {
+    assert_eq!(rest(None, None), Duration::from_millis(2));
+    assert_eq!(rest(Some(40_000), Some(72_000)), Duration::from_millis(8));
+    assert_eq!(rest(Some(40_000), Some(8_000)), Duration::from_millis(2));
+    assert_eq!(rest(Some(5_500), Some(72_000)), Duration::from_millis(4));
+    assert_eq!(rest(Some(-3_000), Some(0)), Duration::from_millis(1));
+    // Play ten seconds at 24 fps. Every picture is on time with far fewer
+    // wakeups than the 5,000 that a fixed 2 ms sleep takes.
+    let (mut now, mut next, mut decoded, mut wakes) = (0, 0, false, 0);
+    while now < 10_000_000 {
+        wakes += 1;
+        let due = next * 1_000_000 / 24;
+        if decoded && due <= now + 1500 {
+            assert!(now - due <= 2000, "late by {}", now - due);
+            next += 1;
+            decoded = false;
+            now += rest(None, Some(72_000)).as_micros() as i64;
+        } else {
+            decoded = true;
+            now += rest(Some(due - now), Some(72_000)).as_micros() as i64;
+        }
+    }
+    // Pictures 0 to 240, the last one due at exactly ten seconds.
+    assert_eq!(next, 241);
+    assert!(wakes < 1800, "{wakes} wakeups");
+}
+
 // Limit how often a lost audio stream is reopened. Unplugging headphones needs
 // one attempt. A device that keeps failing must not stall the picture.
 #[derive(Default)]

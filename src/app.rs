@@ -275,10 +275,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
             panel.paused = true;
             capture.reset();
         }
-        player.0.playing.store(
-            can_play && web.is_none() && !web_error && panel.playing(),
-            Relaxed,
-        );
+        player.play(can_play && web.is_none() && !web_error && panel.playing());
         if !running {
             continue;
         }
@@ -339,7 +336,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                         web_error = false;
                         panel.act(Show, movies.len());
                     } else {
-                        player.0.playing.store(false, Relaxed);
+                        player.play(false);
                         if gpu.external.is_some() {
                             match crate::web::Web::open(app) {
                                 Ok(tab) => web = Some(tab),
@@ -366,7 +363,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
                     pending = Some((Instant::now(), player.load(panel.current, target), target));
                 }
                 player.0.volume.store(panel.volume, Relaxed);
-                player.0.playing.store(panel.playing(), Relaxed);
+                player.play(panel.playing());
             }
         } else {
             actions.clear();
