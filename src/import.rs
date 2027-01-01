@@ -44,7 +44,9 @@ impl Texture<'_> {
         let base = vk::ImageMemoryBarrier::default()
             .image(self.image)
             .subresource_range(range());
-        let shader = vk::PipelineStageFlags::FRAGMENT_SHADER;
+        // The vertex shader reads the film too, for the light it casts.
+        let shader =
+            vk::PipelineStageFlags::VERTEX_SHADER | vk::PipelineStageFlags::FRAGMENT_SHADER;
         let (barrier, src, dst) = if acquire {
             (
                 base.src_queue_family_index(FOREIGN)
@@ -254,7 +256,7 @@ impl<'a> Surface<'a> {
             .binding(0)
             .descriptor_type(ty)
             .descriptor_count(1)
-            .stage_flags(vk::ShaderStageFlags::FRAGMENT)
+            .stage_flags(vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT)
             .immutable_samplers(&samplers);
         a.layout = d.create_descriptor_set_layout(
             &vk::DescriptorSetLayoutCreateInfo::default().bindings(&[binding]),

@@ -441,7 +441,11 @@ impl<'a> Renderer<'a> {
         let d = &self.gpu.device;
         let start = self.shaders.len();
         for bytes in [
-            include_bytes!(concat!(env!("OUT_DIR"), "/cinema.vert.spv")).as_slice(),
+            if external.is_some() {
+                include_bytes!(concat!(env!("OUT_DIR"), "/surface.vert.spv")).as_slice()
+            } else {
+                include_bytes!(concat!(env!("OUT_DIR"), "/cinema.vert.spv")).as_slice()
+            },
             if external.is_some() {
                 include_bytes!(concat!(env!("OUT_DIR"), "/surface.frag.spv")).as_slice()
             } else {

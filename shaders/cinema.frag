@@ -3,6 +3,7 @@ layout(location=0) in vec3 color;
 layout(location=1) in vec2 uv;
 layout(location=2) flat in int kind;
 layout(location=3) in vec3 world;
+layout(location=4) flat in vec3 bounce;
 layout(location=0) out vec4 outColor;
 layout(set=0,binding=0) uniform sampler2D atlas;
 layout(set=0,binding=1,std140) uniform Scene{mat4 vp;vec4 eye;vec4 film;vec4 layoutInfo;vec4 extra;} s;
@@ -37,17 +38,6 @@ vec3 film(){
  return clamp(mix(mix(pixel(a),pixel(uvec2(b.x,a.y)),f.x),mix(pixel(uvec2(a.x,b.y)),pixel(b),f.x),f.y),0.,1.);
 #endif
 }
-// A few broad screen samples tint the interior without a CPU readback.
-vec3 bounce(){
-#if SURFACE
- return (textureLod(movie,vec2(.23,.57)*s.extra.xy,0.).rgb+
-         textureLod(movie,vec2(.46,.38)*s.extra.xy,0.).rgb+
-         textureLod(movie,vec2(.67,.67)*s.extra.xy,0.).rgb+
-         textureLod(movie,vec2(.81,.4)*s.extra.xy,0.).rgb)*.25;
-#else
- return vec3(.17,.16,.21);
-#endif
-}
 float grain(){
  vec3 p=fract(world*vec3(57.17,93.07,63.34));
  p+=dot(p,p.yzx+31.32);
@@ -65,7 +55,7 @@ void main(){
    float tuft=cos(u*16.)*.026*(1.-smoothstep(.54,.83,h));
    c*= (.18+.63*h+tuft)*(.88-.59*pow(u,6.)-.21*edge-.26*stitch);
    c+=vec3(.12,.041,.026)*exp(-seam*18.)*h;
-   c+=vec3(.21,.061,.027)*roll+(.04+roll*.37+u*u*.079)*bounce();
+   c+=vec3(.21,.061,.027)*roll+(.04+roll*.37+u*u*.079)*bounce;
    c*=1.-.24*exp(-abs(h-.984)*250.);
    c+=grain()*.024;
  }else if(kind==11){
@@ -74,7 +64,7 @@ void main(){
    float glow=exp(-abs(abs(world.x)-8.)*1.7-abs(world.y-1.76)*.73);
    c*=(.23+.7*crest+.22*cos(t))*(.44+.57*sin(uv.y*3.14));
    c+=glow*vec3(.81,.34,.082)*(.54+.6*crest);
-   c+=bounce()*.13*crest+grain()*.022;
+   c+=bounce*.13*crest+grain()*.022;
  }else if(kind==14){
    vec2 p=abs(fract(vec2(world.x+world.z,world.x-world.z)*4.5)-.5);
    float rail=abs(uv.x-.5);
@@ -91,7 +81,7 @@ void main(){
    float light=lamp+ceiling*cove*(.08+.41*smoothstep(4.,9.,abs(world.x)))+.19*stage;
    c*=.7+.23*clamp(-world.z*.1,0.,1.);
    c+=vec3(.76,.39,.126)*light;
-   c+=bounce()*.17*(ceiling+w+stage)+grain()*.013;
+   c+=bounce*.17*(ceiling+w+stage)+grain()*.013;
  }else if(kind==9||kind==10){
    // Signed distance to the control outline in screen pixels.
    vec2 halfSize=.5/max(fwidth(uv),vec2(.00001));
