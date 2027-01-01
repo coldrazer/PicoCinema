@@ -170,7 +170,8 @@ pub struct Renderer<'a> {
     overlays: Vec<Buffer<'a>>,
     surface: Option<Surface<'a>>,
     models: Buffer<'a>,
-    vertices: u32,
+    indices: Buffer<'a>,
+    count: u32,
     solid: u32,
     film: Vec<Buffer<'a>>,
     shaders: Vec<vk::ShaderModule>,
@@ -225,17 +226,26 @@ impl<'a> Renderer<'a> {
         format: vk::Format,
         images: &[u64],
     ) -> Result<Self> {
-        let (vertices, solid) = crate::theater::auditorium();
+        let room = crate::theater::auditorium();
         let film: Vec<_> = images
             .iter()
             .map(|_| Buffer::new(gpu, 4, vk::BufferUsageFlags::STORAGE_BUFFER))
             .collect::<Result<_>>()?;
         let mut models = Buffer::new(
             gpu,
-            bytes(&vertices).len(),
+            bytes(&room.vertices).len(),
             vk::BufferUsageFlags::VERTEX_BUFFER,
         )?;
-        models.write(bytes(&vertices))?;
+        models.write(bytes(&room.vertices))?;
+        // Four bytes each, with no padding.
+        let raw = unsafe {
+            std::slice::from_raw_parts(
+                room.indices.as_ptr().cast::<u8>(),
+                std::mem::size_of_val(&room.indices[..]),
+            )
+        };
+        let mut indices = Buffer::new(gpu, raw.len(), vk::BufferUsageFlags::INDEX_BUFFER)?;
+        indices.write(raw)?;
         let mut frames = Vec::with_capacity(images.len());
         for _ in images {
             frames.push(Buffer::new(
@@ -263,8 +273,9 @@ impl<'a> Renderer<'a> {
                 .collect::<Result<_>>()?,
             surface: None,
             models,
-            vertices: vertices.len() as u32,
-            solid: solid as u32,
+            indices,
+            count: room.indices.len() as u32,
+            solid: room.solid as u32,
             atlas: Atlas::new(gpu, &frames, &film)?,
             film,
             frames,
@@ -727,9 +738,10 @@ impl<'a> Renderer<'a> {
                     }
                     d.cmd_bind_pipeline(cmd, bind, pipeline);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[self.models.handle], &[0]);
-                    d.cmd_draw(cmd, self.solid, 1, 0, 0);
+                    d.cmd_bind_index_buffer(cmd, self.indices.handle, 0, vk::IndexType::UINT32);
+                    d.cmd_draw_indexed(cmd, self.solid, 1, 0, 0, 0);
                     d.cmd_bind_pipeline(cmd, bind, self.pipelines[1]);
-                    d.cmd_draw(cmd, self.vertices - self.solid, 1, self.solid, 0);
+                    d.cmd_draw_indexed(cmd, self.count - self.solid, 1, self.solid, 0, 0);
                     d.cmd_bind_vertex_buffers(cmd, 0, &[ui.handle], &[16]);
                     d.cmd_draw_indirect(cmd, ui.handle, 0, 1, 16);
                     d.cmd_end_render_pass(cmd);

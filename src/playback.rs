@@ -76,16 +76,30 @@ mod tests {
     }
     #[test]
     fn room_is_valid() {
-        let (v, solid) = crate::theater::auditorium();
-        assert_eq!(std::mem::size_of::<crate::theater::Vertex>(), 40);
-        assert_eq!(v.len() % 3, 0);
-        assert_eq!(solid % 6, 0);
-        // The room pipeline has no discard, so lettering must never reach it.
-        let lettering = |v: &crate::theater::Vertex| matches!(v.data[2] as i32, 3 | 5..=10);
-        assert!(!v[..solid].iter().any(lettering));
-        assert!(v[solid..].iter().all(lettering));
+        use crate::theater::{auditorium, build, Vertex};
+        let room = auditorium();
+        let v = &room.vertices;
+        assert_eq!(std::mem::size_of::<Vertex>(), 40);
         assert!(v.iter().all(|v| v.pos.iter().all(|n| n.is_finite())));
-        assert_eq!(v.iter().filter(|v| v.data[2] == 1.).count(), 6);
+        assert_eq!(v.iter().filter(|v| v.data[2] == 1.).count(), 4);
+        // The room pipeline has no discard, so lettering must never reach it.
+        let lettering = |&i: &u32| matches!(v[i as usize].data[2] as i32, 3 | 5..=10);
+        assert!(!room.indices[..room.solid].iter().any(lettering));
+        assert!(room.indices[room.solid..].iter().all(lettering));
+        // Sorting and sharing corners must keep every triangle of the room.
+        let bits = |v: &Vertex| (v.pos.map(f32::to_bits), v.data.map(f32::to_bits));
+        let mut before: Vec<_> = build()
+            .chunks(3)
+            .map(|t| [0, 1, 2].map(|i| bits(&t[i])))
+            .collect();
+        let mut after: Vec<_> = room
+            .indices
+            .chunks(3)
+            .map(|t| [0, 1, 2].map(|i| bits(&v[t[i] as usize])))
+            .collect();
+        before.sort();
+        after.sort();
+        assert!(before == after);
     }
 }
 

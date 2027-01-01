@@ -205,23 +205,44 @@ impl Room {
 fn cutout(v: &Vertex) -> bool {
     matches!(v.data[2] as i32, 3 | 5..=8)
 }
-// The room with its solid vertices first, and how many of those there are.
+pub struct Auditorium {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+    // Indices of the solid faces. They come first.
+    pub solid: usize,
+}
 // Solid faces run from the nearest to the seat to the farthest, so the depth
-// test rejects most of what they hide before it is shaded.
-pub fn auditorium() -> (Vec<Vertex>, usize) {
-    let (solid, cut): (Vec<_>, Vec<_>) = build().into_iter().partition(|v| !cutout(v));
-    let count = solid.len();
-    let near = |face: &&[Vertex]| {
+// test rejects most of what they hide before it is shaded. Every face is a quad
+// of two triangles, so four shared vertices replace six separate ones.
+pub fn auditorium() -> Auditorium {
+    let built = build();
+    let (mut solid, cut): (Vec<_>, Vec<_>) = built
+        .as_chunks::<6>()
+        .0
+        .iter()
+        .partition(|f| !cutout(&f[0]));
+    let near = |face: &[Vertex; 6]| {
         face.iter()
             .map(|v| v.pos.iter().map(|x| x * x).sum::<f32>())
             .fold(f32::MAX, f32::min)
     };
-    let mut faces: Vec<_> = solid.chunks(6).collect();
-    faces.sort_by(|a, b| near(a).total_cmp(&near(b)));
-    let sorted = faces.into_iter().flatten().copied();
-    (sorted.chain(cut.iter().copied()).collect(), count)
+    solid.sort_by(|a, b| near(a).total_cmp(&near(b)));
+    let count = solid.len() * 6;
+    let mut room = Auditorium {
+        vertices: Vec::with_capacity(built.len() / 6 * 4),
+        indices: Vec::with_capacity(built.len()),
+        solid: count,
+    };
+    for face in solid.into_iter().chain(cut) {
+        let base = room.vertices.len() as u32;
+        // Room::rect_uv emits corners 0, 1, 2, 2, 3, 0.
+        room.vertices.extend([face[0], face[1], face[2], face[4]]);
+        room.indices
+            .extend([0, 1, 2, 2, 3, 0].map(|corner| base + corner));
+    }
+    room
 }
-fn build() -> Vec<Vertex> {
+pub(crate) fn build() -> Vec<Vertex> {
     let mut r = Room::default();
     r.block([0., 0., -10.58], [20., 12., 0.24], INK);
     r.block([0., 0., 7.6], [20., 12., 0.2], STONE);
