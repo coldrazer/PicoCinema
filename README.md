@@ -110,7 +110,7 @@ Aim either controller at the panel and pull the trigger to select. The gold dot 
 
 - The app scans its own `Movies` directories at launch. For manual import use `/sdcard/Android/data/dev.coldrazer.picocinema/files/Movies/` and put `Example.srt` or `Example.vtt` beside `Example.mp4`. Restart the app after copying. Preserve your originals because uninstalling removes app data.
 - The optional legacy [single-file loader](tools/load-movie.sh) puts `movie.mp4` in the parent directory as the startup title. Use `./tools/load-movie.sh emulator-5554 --demo` to return to *Orbit*. This keeps a timestamped backup and leaves the library intact.
-- Captions start enabled. Use a plain UTF-8 SRT or WebVTT sidecar up to 2 MiB. SRT takes priority. The renderer supports up to three lines, basic Latin and Latin-1 characters. Other glyphs may show as question marks. Embedded tracks, positioning and styling are unsupported.
+- Captions start enabled. Use a UTF-8 or Windows-1252 SRT or WebVTT sidecar up to 2 MiB. `Example.en.srt` also works. SRT takes priority. The renderer supports up to three lines, basic Latin and Latin-1 characters. Other glyphs may show as question marks. Embedded tracks, positioning and styling are unsupported.
 - Use unencrypted, unrotated 8-bit SDR video with even dimensions, square pixels and continuous timestamps. The fallback path requires I420 or NV12. The player uses the first video and audio tracks and preserves aspect ratio. HDR, protected streaming and 3D movies are unsupported.
 - The film loops after a short decoder reset. A seek decodes forward from the preceding keyframe. Longer keyframe intervals can increase the wait. If a file fails, choose another movie and inspect `adb -s emulator-5554 logcat -s PicoCinema:I`.
 
