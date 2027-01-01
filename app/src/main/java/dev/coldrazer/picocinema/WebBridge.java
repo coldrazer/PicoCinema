@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
@@ -77,6 +78,8 @@ public final class WebBridge {
         origin.setPadding(20 * scale, 4 * scale, 20 * scale, 4 * scale);
         origin.setTextSize(20);
         origin.setSingleLine();
+        // The end of a host name identifies the site, so cut a long one at the start.
+        origin.setEllipsize(TextUtils.TruncateAt.START);
         origin.setVisibility(View.GONE);
         column.addView(origin, -1, -2);
         page = new WebView(root.getContext());
