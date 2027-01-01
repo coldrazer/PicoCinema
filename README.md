@@ -185,6 +185,8 @@ cargo clippy --locked --target aarch64-linux-android -- -D warnings
 ./gradlew :app:clean :app:assembleDebug
 ```
 
+The [Check workflow](.github/workflows/check.yml) runs the same tests, Android clippy and APK build on every push.
+
 The APK at `app/build/outputs/apk/debug/app-debug.apk` contains a release-optimized Rust library. Your local debug signing key may differ from the published build. Android requires matching keys for in-place updates.
 
 ## Credits and license

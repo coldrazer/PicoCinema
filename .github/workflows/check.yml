@@ -1,0 +1,46 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Tests, formatting and Android clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup target add aarch64-linux-android
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      # Most of src/ compiles only for Android, so the tests alone never see it.
+      - run: cargo clippy --locked --target aarch64-linux-android -- -D warnings
+
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: rustup target add aarch64-linux-android
+      # build-native.sh and build.rs take the NDK from ANDROID_NDK_HOME,
+      # which the runner image sets.
+      - run: ./gradlew --no-daemon :app:assembleDebug
