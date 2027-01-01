@@ -78,7 +78,7 @@ Open **PicoCinema** from the launcher. The included short *Orbit* starts automat
 
 ## Add a movie
 
-Use a **2D H.264 MP4** up to **3840 × 2160** on a compatible decoder with mono or stereo AAC, or no audio. From a computer with ADB, copy each title into the library. The subtitle argument is optional.
+Use a **2D H.264 MP4** up to **3840 × 2160** on a compatible decoder with AAC audio, or no audio. Surround sound is mixed to stereo where the decoder supports it. If the sound can't be played, the picture still plays and the volume button reads **No sound**. From a computer with ADB, copy each title into the library. The subtitle argument is optional.
 
 ```sh
 git clone https://github.com/coldrazer/PicoCinema.git

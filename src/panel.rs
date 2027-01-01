@@ -91,6 +91,7 @@ pub struct Panel {
     pub now: i64,
     pub duration: i64,
     pub failed: bool,
+    pub silent: bool,
 }
 impl Panel {
     pub fn new(current: usize) -> Self {
@@ -109,6 +110,7 @@ impl Panel {
             now: 0,
             duration: 0,
             failed: false,
+            silent: false,
         }
     }
     pub fn visible(&self) -> bool {
@@ -412,7 +414,7 @@ impl Panel {
                 self.text(&stamp(t as i64), r, 19., PAPER, 4);
             }
         }
-        let (paused, cc, volume) = (self.paused, self.cc, self.volume);
+        let (paused, cc, volume, silent) = (self.paused, self.cc, self.volume, self.silent);
         let mut key = |x, w, label: &str, a, on| self.button(Rect(x, 314., w, 72.), label, a, on);
         key(-539., 158., "Movies", Browser, false);
         key(-376., 138., "-10 s", Jump(-10), false);
@@ -441,7 +443,9 @@ impl Panel {
         key(
             433.,
             180.,
-            &if volume == 0 {
+            &if silent {
+                "No sound".to_string()
+            } else if volume == 0 {
                 "Muted".to_string()
             } else {
                 format!("Vol  {}%", volume)

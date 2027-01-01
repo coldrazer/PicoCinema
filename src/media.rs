@@ -35,6 +35,8 @@ pub struct State {
     pub duration: AtomicI64,
     pub volume: AtomicU8,
     pub hardware: AtomicBool,
+    // The movie has a sound track that can't be played.
+    pub silent: AtomicBool,
     pub captions: Mutex<Arc<Captions>>,
     generation: AtomicU64,
     pending: Mutex<Option<Request>>,
@@ -85,6 +87,10 @@ impl Player {
                         return;
                     }
                     if let Some(r) = shared.pending.lock().unwrap().take() {
+                        // One movie's trouble must not slow the next one down.
+                        if r.index != request.index {
+                            shared.hardware.store(hardware, Relaxed);
+                        }
                         request = r;
                         break;
                     }
@@ -302,6 +308,12 @@ impl Decoder {
                         AMediaFormat_setInt32(f.0, c"color-format".as_ptr(), 19);
                     }
                     info!("VIDEO {w}x{h} surface={surface}");
+                } else {
+                    // Mix surround sound down to stereo. The first key is for
+                    // AAC on older Android versions.
+                    for key in [c"aac-max-output-channel_count", c"max-output-channel-count"] {
+                        AMediaFormat_setInt32(f.0, key.as_ptr(), 2);
+                    }
                 }
                 check(AMediaCodec_configure(
                     d.codec,
@@ -616,6 +628,17 @@ fn feed(a: &mut Decoder, sound: &mut Option<Sound>, target: i64, volume: u8) -> 
     }
     Ok(())
 }
+// A movie whose sound can't be decoded still has a picture worth watching.
+fn soundtrack(src: &Source, target: i64, state: &State) -> Option<Decoder> {
+    Decoder::open(src, false, target, false).unwrap_or_else(|e| {
+        mute(e, state);
+        None
+    })
+}
+fn mute(e: anyhow::Error, state: &State) {
+    log::warn!("Continuing without sound: {e:#}");
+    state.silent.store(true, Relaxed);
+}
 // Drop a lost stream and schedule a new one. The picture keeps its decoder.
 fn recover(
     e: StreamLost,
@@ -623,6 +646,7 @@ fn recover(
     audio: &mut Option<Decoder>,
     sound: &mut Option<Sound>,
     pending_audio: &mut bool,
+    state: &State,
 ) {
     *sound = None;
     if let Some(wait) = retry.after(Instant::now()) {
@@ -630,7 +654,7 @@ fn recover(
         thread::sleep(wait);
         *pending_audio = audio.is_some();
     } else {
-        error!("{e}. Continuing without sound");
+        mute(e.into(), state);
         *audio = None;
         *pending_audio = false;
     }
@@ -651,7 +675,8 @@ fn play(
         AMediaFormat_getInt64(video.format.0, c"durationUs".as_ptr(), &mut duration);
     }
     state.duration.store(duration.max(0), Relaxed);
-    let mut audio = Decoder::open(&src, false, target, false)?;
+    state.silent.store(false, Relaxed);
+    let mut audio = soundtrack(&src, target, state);
     info!("Duration {duration} us");
     let mut sound: Option<Sound> = None;
     let mut pending_audio = false;
@@ -704,7 +729,14 @@ fn play(
                 };
                 if result != 0 {
                     let e = StreamLost("transition", result);
-                    recover(e, &mut retry, &mut audio, &mut sound, &mut pending_audio);
+                    recover(
+                        e,
+                        &mut retry,
+                        &mut audio,
+                        &mut sound,
+                        &mut pending_audio,
+                        state,
+                    );
                     target = now;
                 }
             }
@@ -718,7 +750,7 @@ fn play(
         }
         if pending_audio && serial != base {
             drop(audio.take());
-            audio = Decoder::open(&src, false, target, false)?;
+            audio = soundtrack(&src, target, state);
             pending_audio = false;
             last = Instant::now();
         }
@@ -743,16 +775,30 @@ fn play(
         if serial == base && target > 0 {
             now = now.max(video.pts());
         }
-        let mut lost = None;
-        if let Some(a) = audio.as_mut().filter(|_| active && !pending_audio) {
-            if let Err(e) = feed(a, &mut sound, target, state.volume.load(Relaxed)) {
-                lost = Some(e.downcast::<StreamLost>()?);
+        let fed = match audio.as_mut().filter(|_| active && !pending_audio) {
+            Some(a) => feed(a, &mut sound, target, state.volume.load(Relaxed)),
+            None => Ok(()),
+        };
+        if let Err(e) = fed {
+            match e.downcast::<StreamLost>() {
+                Ok(e) => {
+                    recover(
+                        e,
+                        &mut retry,
+                        &mut audio,
+                        &mut sound,
+                        &mut pending_audio,
+                        state,
+                    );
+                    // The new stream starts where the old one stopped.
+                    target = now;
+                }
+                Err(e) => {
+                    mute(e, state);
+                    sound = None;
+                    audio = None;
+                }
             }
-        }
-        if let Some(e) = lost {
-            recover(e, &mut retry, &mut audio, &mut sound, &mut pending_audio);
-            // The new stream starts where the old one stopped.
-            target = now;
         }
         if let Some(s) = &mut sound {
             // Request a drain as soon as the final PCM sample is queued.
@@ -867,7 +913,7 @@ fn play(
             // Reopen AAC so the decoder sees the original priming samples.
             if audio.is_some() {
                 drop(audio.take());
-                audio = Decoder::open(&src, false, 0, false)?;
+                audio = soundtrack(&src, 0, state);
             }
             video.reset(0)?;
             target = 0;

@@ -313,6 +313,7 @@ fn session_loop(app: &AndroidApp) -> Result<()> {
         panel.now = player.0.clock.load(Relaxed);
         panel.duration = player.0.duration.load(Relaxed);
         panel.failed = player.0.failed.load(Relaxed);
+        panel.silent = player.0.silent.load(Relaxed);
         let mut rays = [None; 2];
         if can_play {
             let input = controls.poll(
