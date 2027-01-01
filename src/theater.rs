@@ -1,5 +1,6 @@
 // Geometry in metres. The seated viewer faces -Z at eye level y=0.
 include!(concat!(env!("OUT_DIR"), "/glyphs.rs"));
+#[derive(Clone, Copy)]
 #[repr(C)]
 pub struct Vertex {
     pub pos: [f32; 3],
@@ -205,11 +206,20 @@ fn cutout(v: &Vertex) -> bool {
     matches!(v.data[2] as i32, 3 | 5..=8)
 }
 // The room with its solid vertices first, and how many of those there are.
+// Solid faces run from the nearest to the seat to the farthest, so the depth
+// test rejects most of what they hide before it is shaded.
 pub fn auditorium() -> (Vec<Vertex>, usize) {
-    let (mut solid, cut): (Vec<_>, Vec<_>) = build().into_iter().partition(|v| !cutout(v));
+    let (solid, cut): (Vec<_>, Vec<_>) = build().into_iter().partition(|v| !cutout(v));
     let count = solid.len();
-    solid.extend(cut);
-    (solid, count)
+    let near = |face: &&[Vertex]| {
+        face.iter()
+            .map(|v| v.pos.iter().map(|x| x * x).sum::<f32>())
+            .fold(f32::MAX, f32::min)
+    };
+    let mut faces: Vec<_> = solid.chunks(6).collect();
+    faces.sort_by(|a, b| near(a).total_cmp(&near(b)));
+    let sorted = faces.into_iter().flatten().copied();
+    (sorted.chain(cut.iter().copied()).collect(), count)
 }
 fn build() -> Vec<Vertex> {
     let mut r = Room::default();
